@@ -509,33 +509,50 @@ sup { font-size: 0.68em; line-height: 0; vertical-align: 0.5em; }
   .main { padding: 36px 12px 48px; }
   .problem-head { padding: 18px 16px 10px; }
   .problem-head h1 { font-size: 25px; }
-  .main > article { position: relative; z-index: 0; }
-.main > article > .card:first-child::before {
-  content: ""; position: absolute; inset: 0; z-index: -1;
-  background: var(--card-2); border-radius: var(--r); box-shadow: var(--lift);
-  transform: translate(7px, 7px) rotate(0.5deg);
-}
-.card-tab { right: 16px; }
-  .score-grid { grid-template-columns: var(--gutter, 0px) 2.2em minmax(0, 1fr); padding-bottom: 14px; min-width: 0; font-size: 13px; }
-  .code { white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 14px; }
-  .answer .actions {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; margin: 0;
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-    background: var(--card); box-shadow: 0 -1px 0 var(--edge), 0 -10px 24px -12px oklch(30% 0.08 258 / 0.3);
-  }
-  .main:has(.answer .actions) { padding-bottom: 120px; }
-  .choice { min-width: 0; height: 36px; padding: 0 10px; font-size: 15px; }
+  .card-tab { right: 16px; }
   .main > article > .card:first-child::before { transform: translate(4px, 5px) rotate(0.5deg); }
-  .note { grid-column: 3; padding: 0 0 6px 0; font-size: 14px; line-height: 1.4; background-image: none; }
+
+  /* code: soft-wrap with a hanging indent past the line's own indent */
+  .score-grid { grid-template-columns: var(--gutter, 0px) 2.2em minmax(0, 1fr); padding-bottom: 14px; min-width: 0; font-size: 13px; }
+  .code {
+    white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 14px;
+    padding-left: calc((var(--ind, 0) + 2) * 1ch); text-indent: calc((var(--ind, 0) + 2) * -1ch);
+  }
+  /* no bracket column until the answer has been checked */
+  .score:not(.revealed) .score-grid { grid-template-columns: 0 2.2em minmax(0, 1fr); }
+  .score:not(.revealed) .brackets { display: none; }
+  .note { grid-column: 3; padding: 0 0 6px 0; font-size: 14px; line-height: 1.4; background-image: none; max-width: calc(100vw - 120px); }
   .score:not(.revealed) .note { display: none; }
   .score.revealed .note:empty { display: none; }
-  .note { max-width: calc(100vw - 120px); }
   .notes-hint { display: none; }
-  .qrow { grid-template-columns: 1fr; gap: 6px; }
-  .qlabel { line-height: 1.3; }
-  .qlabel small { display: inline; margin-left: 6px; }
-  .answer { padding: 0 4px; }
+
+  /* answering: a tray pinned to the bottom of the screen, so both rows show beside the code */
+  .answer:not(.checked) {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; margin: 0;
+    gap: 6px; padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+    background: var(--card); box-shadow: 0 -1px 0 var(--edge), 0 -12px 28px -14px oklch(30% 0.08 258 / 0.35);
+  }
+  .main:has(.answer:not(.checked)) { padding-bottom: 200px; }
+  .answer:not(.checked) .qrow { grid-template-columns: 56px minmax(0, 1fr); gap: 0; align-items: center; padding-left: 16px; }
+  .answer:not(.checked) .qlabel { font-size: 14px; line-height: 36px; }
+  .answer:not(.checked) .qlabel small { display: none; }
+  .answer:not(.checked) .choices {
+    flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+    padding: 8px 32px 4px 0; margin-top: -6px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+  .answer:not(.checked) .choices::-webkit-scrollbar { display: none; }
+  .answer:not(.checked) .choice { flex: none; scroll-snap-align: start; }
+  .answer:not(.checked) .actions { padding: 2px 16px 0; }
+  .answer:not(.checked) .hint { font-size: 12.5px; }
+  .choice { min-width: 0; height: 36px; padding: 0 10px; font-size: 15px; }
+  .answer.checked { padding: 0 4px; }
+  .answer.checked .qrow { grid-template-columns: 1fr; gap: 6px; }
+  .answer.checked .qlabel { line-height: 1.3; }
+  .answer.checked .qlabel small { display: inline; margin-left: 6px; }
   .actions, .verdict-slot:not(:empty) { margin-left: 0; }
+
   .task-block { padding: 0 16px var(--pitch); }
   .welcome > h1 { font-size: 31px; }
   .deck { grid-template-columns: minmax(0, 1fr); gap: 36px; margin-top: 32px; }

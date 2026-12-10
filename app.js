@@ -90,6 +90,7 @@ function renderScore(src, lang, { revealed = false, hint = true } = {}) {
     c.className = "code";
     c.dataset.row = i;
     c.innerHTML = hl[i] || " ";
+    c.style.setProperty("--ind", l.code.match(/^ */)[0].length);
     const note = document.createElement("div");
     note.className = "note";
     note.dataset.row = i;
@@ -310,6 +311,7 @@ function renderGuess(p) {
   function check() {
     if (checked || !(pick.time && pick.space)) return;
     checked = true;
+    $(".answer", root).classList.add("checked");
     const ok = { time: pick.time === p.time, space: pick.space === p.space };
     for (const q of ["time", "space"]) {
       $(`[data-q="${q}"]`, root).querySelectorAll(".choice").forEach((b) => {
@@ -482,6 +484,15 @@ function renderChange(p) {
     },
   });
   cm.on("change", () => store.set(draftKey, cm.getValue()));
+  if (cm.getOption("lineWrapping")) {
+    // Hanging indent: wrapped parts start two columns past the line's own indent.
+    cm.on("renderLine", (c, line, elt) => {
+      const off = (window.CodeMirror.countColumn(line.text, null, c.getOption("tabSize")) + 2) * c.defaultCharWidth();
+      elt.style.textIndent = -off + "px";
+      elt.style.paddingLeft = 4 + off + "px";
+    });
+    cm.refresh();
+  }
   root._afterMount = () => cm.refresh();
 
   $('[data-act="reset"]', root).onclick = () => {
