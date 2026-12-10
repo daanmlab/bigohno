@@ -65,6 +65,17 @@ try {
   check("/rewrite/<id> serves the app", r.status === 200 && (await r.text()).includes("app.js"));
   r = await get("/p/subsets/");
   check("/p/<id>/ is the app with that problem's preview", r.status === 200 && (await r.text()).includes('og:url" content="https://bigohno.dev/p/subsets/"'));
+  r = await get("/theory");
+  const theory = await r.text();
+  check("/theory serves the theory page", r.status === 200 && theory.includes('og:url" content="https://bigohno.dev/theory"') && theory.includes('id="traps"'));
+  check("/theory has the nav link marked current and the account corner", /href="\/theory"[^>]*aria-current="page"/.test(theory) && theory.includes('id="account"'));
+  check("/theory says no rung", !/rung/i.test(theory));
+  r = await get("/theory/");
+  check("/theory/ goes to /theory", r.status >= 300 && r.status < 400 && new URL(r.headers.get("Location"), BASE).pathname === "/theory", `${r.status} ${r.headers.get("Location")}`);
+  r = await get("/theory.html");
+  check("/theory.html goes to /theory", r.status >= 300 && r.status < 400 && new URL(r.headers.get("Location"), BASE).pathname === "/theory", `${r.status} ${r.headers.get("Location")}`);
+  r = await get("/");
+  check("the app nav links to /theory", (await r.text()).includes('href="/theory"'));
   r = await get("/no/such/page");
   check("an unknown path is a 404", r.status === 404);
   r = await get("/app.js");

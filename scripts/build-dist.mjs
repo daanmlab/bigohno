@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.join(root, "dist");
-const PUBLIC = ["index.html", "app.js", "styles.css", "lib", "problems", "vendor", "assets", "p"];
+const PUBLIC = ["index.html", "app.js", "styles.css", "lib", "problems", "vendor", "assets", "p", "theory.html"];
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out);

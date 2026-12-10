@@ -2,6 +2,7 @@
 // 1. the og:/twitter: block in index.html, between the share:start and share:end comments;
 // 2. one copy of the app page per ladder problem at p/<id>/index.html, with its own title,
 //    description and preview tags. The app opens /p/<id>/ as that problem on its own.
+// 3. theory.html, the /theory reference, through scripts/theory-page.mjs.
 // Run after you change SITE_URL or the problem list: node scripts/share-pages.mjs
 import fs from "node:fs";
 import path from "node:path";
@@ -66,3 +67,4 @@ for (const id of guess) {
   fs.writeFileSync(path.join(root, "p", id, "index.html"), html);
 }
 console.log(`share block written to index.html; ${guess.length} problem pages in p/`);
+await import("./theory-page.mjs");

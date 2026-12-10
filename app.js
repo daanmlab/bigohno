@@ -1,5 +1,5 @@
 import { guess as guessIds, change as changeIds, ladder as ladderIds } from "./problems/index.js";
-import { CLASSES, byId, html as cxHtml, classify, rank, parseAnnotated, stripMarkers } from "./lib/complexity.js";
+import { CLASSES, byId, html as cxHtml, classify, rank, parseAnnotated, stripMarkers, N1, fOf, LIFT, curvePoints } from "./lib/complexity.js";
 import { fetchMe, renderAccount } from "./lib/account.js";
 
 // ---------- data ----------
@@ -127,26 +127,6 @@ const isPhone = () => window.matchMedia("(max-width: 760px)").matches;
 const acctHeight = () => document.getElementById("account")?.offsetHeight || 0;
 
 // ---------- growth curves ----------
-// Each class drawn over n = 1..16. Choices normalise each curve on its own, so the shape shows.
-// Comparisons share one scale, so a slow class flattens next to a fast one.
-const N1 = 16;
-const fOf = (id) => {
-  const c = byId[id];
-  return (n) => (c.lf ? Math.exp(c.lf(n)) : c.f(n));
-};
-const LIFT = 0.08; // keep every curve off the bottom edge, so a slow class still shows
-function curvePoints(id, w, h, max, samples = 40) {
-  const f = fOf(id);
-  const pts = [];
-  for (let k = 0; k <= samples; k++) {
-    const n = 1 + (k / samples) * (N1 - 1);
-    let y;
-    if (id === "1") y = max == null ? 0.12 : 1 / max;
-    else y = f(n) / (max == null ? f(N1) : max);
-    pts.push([(k / samples) * w, h - (LIFT + (1 - LIFT) * Math.min(1, y)) * h]);
-  }
-  return pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
-}
 const choiceCurve = (id) => `<svg class="curve" viewBox="0 0 60 16" preserveAspectRatio="none" aria-hidden="true"><path d="${curvePoints(id, 60, 15, null)}"/></svg>`;
 function comparePlot(dim, truth, pick) {
   const phone = window.matchMedia("(max-width: 760px)").matches;
