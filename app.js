@@ -44,6 +44,7 @@ const ICON = {
   play: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7-4.5z" fill="currentColor"/></svg>',
   reset: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3M3.5 2.5v3h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   eye: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>',
+  arrow: '<svg class="arrow" viewBox="0 0 18 12" aria-hidden="true"><path d="M1 6h15M11.5 1.5 16 6l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   next: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   tick: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
@@ -67,7 +68,7 @@ function highlightLines(code, lang) {
 }
 
 // ---------- the score: annotated code with cost brackets ----------
-const LINE = 26;
+const LINE = 28;
 function renderScore(src, lang, { revealed = false, hint = true } = {}) {
   const { lines, brackets } = parseAnnotated(src);
   const code = lines.map((l) => l.code).join("\n");
@@ -93,7 +94,7 @@ function renderScore(src, lang, { revealed = false, hint = true } = {}) {
     note.className = "note";
     note.dataset.row = i;
     note.style.setProperty("--i", i);
-    note.innerHTML = nVar(l.note);
+    note.innerHTML = l.note ? `<span class="ink">${nVar(l.note)}</span>` : "";
     if (i === 0 && hint && !revealed) {
       note.className = "notes-hint";
       note.textContent = "Notes appear here after you answer.";
@@ -116,7 +117,8 @@ function renderScore(src, lang, { revealed = false, hint = true } = {}) {
       br.dataset.from = b.from;
       br.dataset.to = b.to;
       br.style.setProperty("--d", b.depth);
-      br.querySelector(".mult").style.top = LINE / 2 - 5 + "px";
+      // Every label sits in the label column, left of all bracket lines, so no line crosses it.
+      Object.assign(br.querySelector(".mult").style, { top: LINE / 2 - 5 + "px", left: -left + "px", width: labelRoom - 6 + "px" });
       layer.append(br);
     });
     el.append(layer);
@@ -147,7 +149,7 @@ function revealScore(el) {
   const hintEl = el.querySelector(".notes-hint");
   if (hintEl) {
     hintEl.className = "note";
-    hintEl.innerHTML = nVar(hintEl.dataset.note || "");
+    hintEl.innerHTML = hintEl.dataset.note ? `<span class="ink">${nVar(hintEl.dataset.note)}</span>` : "";
   }
   requestAnimationFrame(() => {
     el.classList.add("revealed");
@@ -171,7 +173,7 @@ function renderRail(mode, currentId) {
     const group = items.filter((p) => p.difficulty === d);
     if (!group.length) continue;
     const done = group.filter((p) => solved[mode][p.id]).length;
-    list.append(h(`<div class="rail-group"><span>${d}</span><span>${done}/${group.length}</span></div>`));
+    list.append(h(`<div class="rail-group" data-d="${d}"><span>${d}</span><span>${done}/${group.length}</span></div>`));
     const og = document.createElement("optgroup");
     og.label = d[0].toUpperCase() + d.slice(1);
     for (const p of group) {
@@ -206,13 +208,31 @@ function renderWelcome() {
   document.querySelectorAll(".mode").forEach((a) => a.removeAttribute("aria-current"));
   const g = problems.guess.length;
   const c = problems.change.length;
+  const gp = problems.guess[0];
+  const cp = problems.change[0];
   return h(`<section class="welcome">
     <h1>Read the cost of code at a glance.</h1>
-    <p>Two drills. <strong>Guess</strong> shows a function and asks for its time and space complexity, then explains it line by line. <strong>Change</strong> asks you to rewrite a function to a target complexity, then runs your code at growing input sizes to measure how it scales.</p>
-    <p>${g} reading problems and ${c} rewriting problems, from a single loop to subsets and recursion that hides its cost.</p>
-    <div class="start-links">
-      <a class="btn primary" href="#/guess/${problems.guess[0].id}">Start guessing ${ICON.next}</a>
-      <a class="btn" href="#/change/${problems.change[0].id}">Start rewriting</a>
+    <p>Two decks of practice cards. Read a function and name its cost, or rewrite one until it meets a target. Every answer comes back marked up line by line.</p>
+    <div class="deck">
+      <a class="card" href="#/guess/${gp.id}">
+        <span class="card-tab">${g} cards</span>
+        <div class="problem-head"><h2>Guess</h2><span class="count">Time and space, then the why</span></div>
+        <div class="lines">
+          <p class="sample">for (let i = 0; i < n; i++)   <span class="ann">n passes</span></p>
+          <p class="sample">  for (let j = 0; j < n; j++) <span class="ann">n each: n²</span></p>
+          <p>Pick a time and a space class. The card is then marked line by line, with loop brackets in the margin.</p>
+        </div>
+        <span class="go">Start with “${esc(gp.title)}” ${ICON.next}</span>
+      </a>
+      <a class="card" href="#/change/${cp.id}">
+        <span class="card-tab medium">${c} cards</span>
+        <div class="problem-head"><h2>Change</h2><span class="count">Rewrite to a target</span></div>
+        <div class="lines">
+          <p class="sample">Time  <span class="cancel">O(<i>n</i><sup>2</sup>)</span>  →  O(<i>n</i>)</p>
+          <p>Edit the function in the browser. It runs against test cases, then at growing input sizes. The growth curve shows if you hit the target.</p>
+        </div>
+        <span class="go">Start with “${esc(cp.title)}” ${ICON.next}</span>
+      </a>
     </div>
   </section>`);
 }
@@ -226,10 +246,12 @@ function renderGuess(p) {
   let checked = false;
 
   const root = h(`<article>
+    <div class="card">
+    <span class="card-tab ${p.difficulty}">${p.difficulty}</span>
     <header class="problem-head">
       <div>
         <h1>${esc(p.title)}</h1>
-        <div class="meta"><span class="diff ${p.difficulty}">${p.difficulty}</span><span class="nvar">${nVar(p.n)}</span></div>
+        <div class="meta"><span class="nvar">${nVar(p.n)}</span></div>
       </div>
       <div class="segmented" role="group" aria-label="Language">
         <button type="button" data-lang="js">JavaScript</button>
@@ -237,12 +259,13 @@ function renderGuess(p) {
       </div>
     </header>
     <div class="score-slot"></div>
+    </div>
     <section class="answer" aria-label="Your answer">
       <div class="qrow"><div class="qlabel" id="q-time">Time<small>How the work grows</small></div><div class="choices" role="group" aria-labelledby="q-time" data-q="time"></div></div>
       <div class="qrow"><div class="qlabel" id="q-space">Space<small>Extra memory, including output</small></div><div class="choices" role="group" aria-labelledby="q-space" data-q="space"></div></div>
       <div class="actions">
         <button class="btn primary" type="button" data-act="check" disabled>Check answer <span class="kbd">Enter</span></button>
-        <span class="hint" style="color:var(--ink-3);font-size:13.5px">Pick one for time and one for space.</span>
+        <span class="hint">Pick one for time and one for space.</span>
       </div>
       <div class="verdict-slot" aria-live="polite"></div>
     </section>
@@ -397,22 +420,27 @@ function renderChange(p) {
   const draftKey = "draft:" + p.id;
   const isSolved = () => !!solved.change[p.id];
   const targetBits = ["time", "space"].map((k) => {
-    if (p.target[k]) return `<span class="target">${k === "time" ? "Time" : "Space"} <span class="from">${cxHtml(p.from[k])}</span><span class="arrow">→</span><span class="to">${cxHtml(p.target[k])}</span></span>`;
+    if (p.target[k]) return `<span class="target">${k === "time" ? "Time" : "Space"} <span class="from cancel">${cxHtml(p.from[k])}</span>${ICON.arrow}<span class="to">${cxHtml(p.target[k])}</span></span>`;
     return "";
   }).join("");
 
   const root = h(`<article>
-    <header class="problem-head">
-      <div>
-        <h1>${esc(p.title)}</h1>
-        <div class="meta"><span class="diff ${p.difficulty}">${p.difficulty}</span><span class="nvar">${nVar(p.n)}</span></div>
+    <div class="card">
+      <span class="card-tab ${p.difficulty}">${p.difficulty}</span>
+      <header class="problem-head">
+        <div>
+          <h1>${esc(p.title)}</h1>
+          <div class="meta"><span class="nvar">${nVar(p.n)}</span></div>
+        </div>
+      </header>
+      <div class="task-block">
+        <p class="task">${esc(p.task)}</p>
+        <div class="targets">${targetBits}</div>
       </div>
-    </header>
-    <p class="task">${esc(p.task)}</p>
-    <div class="targets">${targetBits}</div>
+    </div>
     <div class="workbench">
       <div>
-        <div class="editor-wrap">
+        <div class="editor-wrap card">
           <div class="editor-bar"><span>JavaScript · keep the name <code>${esc(p.fn)}</code></span><span>Now: ${cx(p.from.time)} time, ${cx(p.from.space)} space</span></div>
           <div class="editor"></div>
           <div class="editor-actions">
@@ -424,7 +452,7 @@ function renderChange(p) {
         </div>
       </div>
       <div class="results" aria-live="polite">
-        <section class="panel">
+        <section class="panel card">
           <h3>Result</h3>
           <div class="panel-body">
             <p class="empty-state">Edit the function, then check it. Your code first runs against ${p.tests.length} test cases.</p>
@@ -441,6 +469,7 @@ function renderChange(p) {
     value: store.get(draftKey, p.start),
     mode: "javascript",
     lineNumbers: true,
+    lineWrapping: window.matchMedia("(max-width: 760px)").matches,
     indentUnit: 2,
     tabSize: 2,
     matchBrackets: true,
@@ -462,7 +491,7 @@ function renderChange(p) {
   const showReference = () => {
     const slot = $(".reference-slot", root);
     if (slot.firstChild) { slot.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-    const sec = h(`<div class="reference"><h2>Reference solution</h2><p>${nVar(p.explanation)}</p></div>`);
+    const sec = h(`<div class="reference card"><header class="problem-head"><div><h2>Reference solution</h2><p>${nVar(p.explanation)}</p></div></header></div>`);
     const sc = renderScore(p.reference, "js", { revealed: false, hint: false });
     sec.append(sc);
     slot.append(sec);
@@ -483,7 +512,7 @@ function renderChange(p) {
     runBtn.disabled = true;
     const total = p.sizes.length * (baselines.has(p.id) ? 1 : 2);
     let done = 0;
-    results.innerHTML = `<section class="panel"><h3>Checking<span class="aside" data-status>Running tests…</span></h3><div class="panel-body"><div class="progress-bar"><span></span></div></div></section>`;
+    results.innerHTML = `<section class="panel card"><h3>Checking<span class="aside" data-status>Running tests…</span></h3><div class="panel-body"><div class="progress-bar"><span></span></div></div></section>`;
     const bar = results.querySelector(".progress-bar span");
     const status = results.querySelector("[data-status]");
     const tick = (ev) => {
@@ -565,14 +594,14 @@ function renderChange(p) {
     const testItems = [...failingTests, ...passingTests].map((t) => `<li class="${t.pass ? "pass" : "fail"}">${t.pass ? ICON.check : ICON.cross}<span class="detail"><code>${esc(p.fn)}(${esc(t.input.slice(1, -1))})</code>${t.pass ? ` → <code>${esc(t.got)}</code>` : `<br>expected <code>${esc(t.expected)}</code>, got <code>${esc(t.got)}</code>`}</span></li>`).join("");
 
     results.innerHTML = `
-      <section class="panel">
+      <section class="panel card">
         <h3>Result</h3>
         <div class="panel-body">
-          <div class="verdict ${success ? "good" : "bad"}" style="margin-bottom:10px"><h2>${success ? ICON.check : ICON.cross}${headline}</h2></div>
+          <div class="verdict ${success ? "good" : "bad"}"><h2>${success ? ICON.check : ICON.cross}${headline}</h2></div>
           <ul class="checks">${checks.join("")}</ul>
         </div>
       </section>
-      ${sizes.length ? `<section class="panel">
+      ${sizes.length ? `<section class="panel card">
         <h3>Growth<span class="aside">operations, log scale</span></h3>
         <div class="panel-body">
           ${chart(sizes, base && base.sizes)}
@@ -583,7 +612,7 @@ function renderChange(p) {
           </table>
         </div>
       </section>` : ""}
-      ${r.tests.length ? `<section class="panel"><h3>Tests<span class="aside">${passed} of ${r.tests.length} pass</span></h3><div class="panel-body"><ul class="tests">${testItems}</ul></div></section>` : ""}
+      ${r.tests.length ? `<section class="panel card"><h3>Tests<span class="aside">${passed} of ${r.tests.length} pass</span></h3><div class="panel-body"><ul class="tests">${testItems}</ul></div></section>` : ""}
     `;
     if (success) showReference();
   }

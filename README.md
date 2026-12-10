@@ -84,5 +84,6 @@ for (const x of nums) {   @@ [n] Runs once per element.
 - `lib/complexity.js`: classes, the curve fit and the annotation parser.
 - `problems/`: 19 guess problems and 9 change problems.
 - `vendor/`: CodeMirror 5 and acorn, vendored so the site works offline.
-- `docs/screenshots/`: screenshots of both modes.
+- `docs/screenshots/`: screenshots of both modes: desktop, dark mode and mobile.
+- `DESIGN.md`: the visual system (ruled index cards in a cobalt card box).
 - `PRODUCT.md`: product notes for the impeccable design skill (`.claude/skills/impeccable`).

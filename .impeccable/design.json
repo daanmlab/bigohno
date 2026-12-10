@@ -1,0 +1,751 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T13:12:47+00:00",
+  "title": "Design System: Complexity Trainer",
+  "extensions": {
+    "colorMeta": {
+      "desk": {
+        "role": "neutral",
+        "displayName": "Desk",
+        "canonical": "oklch(92.5% 0.018 250)",
+        "cssVar": "--desk",
+        "tonalRamp": [
+          "oklch(15% 0.007 250)",
+          "oklch(25% 0.010 250)",
+          "oklch(35% 0.013 250)",
+          "oklch(45% 0.016 250)",
+          "oklch(55% 0.018 250)",
+          "oklch(70% 0.014 250)",
+          "oklch(85% 0.010 250)",
+          "oklch(95% 0.007 250)"
+        ],
+        "dark": "oklch(16.5% 0.025 258)"
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Card Stock",
+        "canonical": "oklch(99.4% 0.003 250)",
+        "cssVar": "--card",
+        "tonalRamp": [
+          "oklch(15% 0.001 250)",
+          "oklch(25% 0.002 250)",
+          "oklch(35% 0.002 250)",
+          "oklch(45% 0.003 250)",
+          "oklch(55% 0.003 250)",
+          "oklch(70% 0.002 250)",
+          "oklch(85% 0.002 250)",
+          "oklch(95% 0.001 250)"
+        ],
+        "dark": "oklch(23% 0.03 258)"
+      },
+      "card-back": {
+        "role": "neutral",
+        "displayName": "Card Back",
+        "canonical": "oklch(96.6% 0.01 250)",
+        "cssVar": "--card-2",
+        "tonalRamp": [
+          "oklch(15% 0.004 250)",
+          "oklch(25% 0.006 250)",
+          "oklch(35% 0.007 250)",
+          "oklch(45% 0.009 250)",
+          "oklch(55% 0.010 250)",
+          "oklch(70% 0.008 250)",
+          "oklch(85% 0.006 250)",
+          "oklch(95% 0.004 250)"
+        ],
+        "dark": "oklch(26.5% 0.032 258)"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(22% 0.03 258)",
+        "cssVar": "--ink",
+        "tonalRamp": [
+          "oklch(15% 0.012 258)",
+          "oklch(25% 0.017 258)",
+          "oklch(35% 0.022 258)",
+          "oklch(45% 0.026 258)",
+          "oklch(55% 0.030 258)",
+          "oklch(70% 0.024 258)",
+          "oklch(85% 0.017 258)",
+          "oklch(95% 0.012 258)"
+        ],
+        "dark": "oklch(94% 0.01 250)"
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink Secondary",
+        "canonical": "oklch(40% 0.03 258)",
+        "cssVar": "--ink-2",
+        "tonalRamp": [
+          "oklch(15% 0.012 258)",
+          "oklch(25% 0.017 258)",
+          "oklch(35% 0.022 258)",
+          "oklch(45% 0.026 258)",
+          "oklch(55% 0.030 258)",
+          "oklch(70% 0.024 258)",
+          "oklch(85% 0.017 258)",
+          "oklch(95% 0.012 258)"
+        ],
+        "dark": "oklch(80% 0.025 250)"
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Ink Tertiary",
+        "canonical": "oklch(51% 0.025 258)",
+        "cssVar": "--ink-3",
+        "tonalRamp": [
+          "oklch(15% 0.010 258)",
+          "oklch(25% 0.014 258)",
+          "oklch(35% 0.018 258)",
+          "oklch(45% 0.022 258)",
+          "oklch(55% 0.025 258)",
+          "oklch(70% 0.020 258)",
+          "oklch(85% 0.014 258)",
+          "oklch(95% 0.010 258)"
+        ],
+        "dark": "oklch(70% 0.03 250)"
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Blue Rule",
+        "canonical": "oklch(86% 0.045 240)",
+        "cssVar": "--rule",
+        "tonalRamp": [
+          "oklch(15% 0.019 240)",
+          "oklch(25% 0.026 240)",
+          "oklch(35% 0.033 240)",
+          "oklch(45% 0.039 240)",
+          "oklch(55% 0.045 240)",
+          "oklch(70% 0.036 240)",
+          "oklch(85% 0.026 240)",
+          "oklch(95% 0.019 240)"
+        ],
+        "dark": "oklch(34% 0.05 245)"
+      },
+      "rule-soft": {
+        "role": "neutral",
+        "displayName": "Soft Blue Rule",
+        "canonical": "oklch(91% 0.03 240)",
+        "cssVar": "--rule-soft",
+        "tonalRamp": [
+          "oklch(15% 0.012 240)",
+          "oklch(25% 0.017 240)",
+          "oklch(35% 0.022 240)",
+          "oklch(45% 0.026 240)",
+          "oklch(55% 0.030 240)",
+          "oklch(70% 0.024 240)",
+          "oklch(85% 0.017 240)",
+          "oklch(95% 0.012 240)"
+        ],
+        "dark": "oklch(29% 0.04 245)"
+      },
+      "edge": {
+        "role": "neutral",
+        "displayName": "Edge",
+        "canonical": "oklch(84% 0.02 252)",
+        "cssVar": "--edge",
+        "tonalRamp": [
+          "oklch(15% 0.008 252)",
+          "oklch(25% 0.011 252)",
+          "oklch(35% 0.014 252)",
+          "oklch(45% 0.017 252)",
+          "oklch(55% 0.020 252)",
+          "oklch(70% 0.016 252)",
+          "oklch(85% 0.011 252)",
+          "oklch(95% 0.008 252)"
+        ],
+        "dark": "oklch(33% 0.035 255)"
+      },
+      "header-rule": {
+        "role": "neutral",
+        "displayName": "Header Rule Red",
+        "canonical": "oklch(62% 0.19 22)",
+        "cssVar": "--header-rule",
+        "tonalRamp": [
+          "oklch(15% 0.079 22)",
+          "oklch(25% 0.109 22)",
+          "oklch(35% 0.137 22)",
+          "oklch(45% 0.164 22)",
+          "oklch(55% 0.190 22)",
+          "oklch(70% 0.151 22)",
+          "oklch(85% 0.109 22)",
+          "oklch(95% 0.079 22)"
+        ],
+        "dark": "oklch(66% 0.17 22)"
+      },
+      "box": {
+        "role": "primary",
+        "displayName": "Card-Box Cobalt",
+        "canonical": "oklch(39% 0.135 256)",
+        "cssVar": "--box",
+        "tonalRamp": [
+          "oklch(15% 0.056 256)",
+          "oklch(25% 0.078 256)",
+          "oklch(35% 0.098 256)",
+          "oklch(45% 0.117 256)",
+          "oklch(55% 0.135 256)",
+          "oklch(70% 0.107 256)",
+          "oklch(85% 0.078 256)",
+          "oklch(95% 0.056 256)"
+        ],
+        "dark": "oklch(26% 0.085 258)"
+      },
+      "box-deep": {
+        "role": "primary",
+        "displayName": "Deep Box Cobalt",
+        "canonical": "oklch(33% 0.12 257)",
+        "cssVar": "--box-2",
+        "tonalRamp": [
+          "oklch(15% 0.050 257)",
+          "oklch(25% 0.069 257)",
+          "oklch(35% 0.087 257)",
+          "oklch(45% 0.104 257)",
+          "oklch(55% 0.120 257)",
+          "oklch(70% 0.095 257)",
+          "oklch(85% 0.069 257)",
+          "oklch(95% 0.050 257)"
+        ],
+        "dark": "oklch(21% 0.07 258)"
+      },
+      "box-hover": {
+        "role": "primary",
+        "displayName": "Box Hover Cobalt",
+        "canonical": "oklch(46% 0.13 256)",
+        "cssVar": "--box-3",
+        "tonalRamp": [
+          "oklch(15% 0.054 256)",
+          "oklch(25% 0.075 256)",
+          "oklch(35% 0.094 256)",
+          "oklch(45% 0.112 256)",
+          "oklch(55% 0.130 256)",
+          "oklch(70% 0.103 256)",
+          "oklch(85% 0.075 256)",
+          "oklch(95% 0.054 256)"
+        ],
+        "dark": "oklch(33% 0.09 258)"
+      },
+      "box-ink": {
+        "role": "primary",
+        "displayName": "Box Ink",
+        "canonical": "oklch(97% 0.01 250)",
+        "cssVar": "--box-ink",
+        "tonalRamp": [
+          "oklch(15% 0.004 250)",
+          "oklch(25% 0.006 250)",
+          "oklch(35% 0.007 250)",
+          "oklch(45% 0.009 250)",
+          "oklch(55% 0.010 250)",
+          "oklch(70% 0.008 250)",
+          "oklch(85% 0.006 250)",
+          "oklch(95% 0.004 250)"
+        ],
+        "dark": "oklch(95% 0.01 250)"
+      },
+      "box-ink-2": {
+        "role": "primary",
+        "displayName": "Box Ink Secondary",
+        "canonical": "oklch(84% 0.045 252)",
+        "cssVar": "--box-ink-2",
+        "tonalRamp": [
+          "oklch(15% 0.019 252)",
+          "oklch(25% 0.026 252)",
+          "oklch(35% 0.033 252)",
+          "oklch(45% 0.039 252)",
+          "oklch(55% 0.045 252)",
+          "oklch(70% 0.036 252)",
+          "oklch(85% 0.026 252)",
+          "oklch(95% 0.019 252)"
+        ],
+        "dark": "oklch(79% 0.05 252)"
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Cobalt Ink",
+        "canonical": "oklch(43% 0.15 256)",
+        "cssVar": "--primary",
+        "tonalRamp": [
+          "oklch(15% 0.062 256)",
+          "oklch(25% 0.086 256)",
+          "oklch(35% 0.108 256)",
+          "oklch(45% 0.130 256)",
+          "oklch(55% 0.150 256)",
+          "oklch(70% 0.119 256)",
+          "oklch(85% 0.086 256)",
+          "oklch(95% 0.062 256)"
+        ],
+        "dark": "oklch(72% 0.13 252)"
+      },
+      "primary-ink": {
+        "role": "primary",
+        "displayName": "Cobalt On-Ink",
+        "canonical": "oklch(98.5% 0.005 250)",
+        "cssVar": "--primary-ink",
+        "tonalRamp": [
+          "oklch(15% 0.002 250)",
+          "oklch(25% 0.003 250)",
+          "oklch(35% 0.004 250)",
+          "oklch(45% 0.004 250)",
+          "oklch(55% 0.005 250)",
+          "oklch(70% 0.004 250)",
+          "oklch(85% 0.003 250)",
+          "oklch(95% 0.002 250)"
+        ],
+        "dark": "oklch(18% 0.04 258)"
+      },
+      "pen": {
+        "role": "secondary",
+        "displayName": "Teacher's Violet",
+        "canonical": "oklch(47% 0.2 302)",
+        "cssVar": "--pen",
+        "tonalRamp": [
+          "oklch(15% 0.083 302)",
+          "oklch(25% 0.115 302)",
+          "oklch(35% 0.145 302)",
+          "oklch(45% 0.173 302)",
+          "oklch(55% 0.200 302)",
+          "oklch(70% 0.159 302)",
+          "oklch(85% 0.115 302)",
+          "oklch(95% 0.083 302)"
+        ],
+        "dark": "oklch(78% 0.13 305)"
+      },
+      "pen-wash": {
+        "role": "secondary",
+        "displayName": "Violet Wash",
+        "canonical": "oklch(95% 0.03 302)",
+        "cssVar": "--pen-wash",
+        "tonalRamp": [
+          "oklch(15% 0.012 302)",
+          "oklch(25% 0.017 302)",
+          "oklch(35% 0.022 302)",
+          "oklch(45% 0.026 302)",
+          "oklch(55% 0.030 302)",
+          "oklch(70% 0.024 302)",
+          "oklch(85% 0.017 302)",
+          "oklch(95% 0.012 302)"
+        ],
+        "dark": "oklch(31% 0.06 305)"
+      },
+      "highlighter": {
+        "role": "secondary",
+        "displayName": "Highlighter Yellow",
+        "canonical": "oklch(92% 0.16 100)",
+        "cssVar": "--hl",
+        "tonalRamp": [
+          "oklch(15% 0.066 100)",
+          "oklch(25% 0.092 100)",
+          "oklch(35% 0.116 100)",
+          "oklch(45% 0.138 100)",
+          "oklch(55% 0.160 100)",
+          "oklch(70% 0.127 100)",
+          "oklch(85% 0.092 100)",
+          "oklch(95% 0.066 100)"
+        ],
+        "dark": "oklch(88% 0.15 100)"
+      },
+      "highlighter-edge": {
+        "role": "secondary",
+        "displayName": "Highlighter Edge",
+        "canonical": "oklch(80% 0.15 95)",
+        "cssVar": "--hl-edge",
+        "tonalRamp": [
+          "oklch(15% 0.062 95)",
+          "oklch(25% 0.086 95)",
+          "oklch(35% 0.108 95)",
+          "oklch(45% 0.130 95)",
+          "oklch(55% 0.150 95)",
+          "oklch(70% 0.119 95)",
+          "oklch(85% 0.086 95)",
+          "oklch(95% 0.062 95)"
+        ],
+        "dark": "oklch(76% 0.14 95)"
+      },
+      "highlighter-ink": {
+        "role": "secondary",
+        "displayName": "Highlighter Ink",
+        "canonical": "oklch(25% 0.04 90)",
+        "cssVar": "--hl-ink",
+        "tonalRamp": [
+          "oklch(15% 0.017 90)",
+          "oklch(25% 0.023 90)",
+          "oklch(35% 0.029 90)",
+          "oklch(45% 0.035 90)",
+          "oklch(55% 0.040 90)",
+          "oklch(70% 0.032 90)",
+          "oklch(85% 0.023 90)",
+          "oklch(95% 0.017 90)"
+        ]
+      },
+      "good": {
+        "role": "tertiary",
+        "displayName": "Grading Green",
+        "canonical": "oklch(48% 0.13 152)",
+        "cssVar": "--good",
+        "tonalRamp": [
+          "oklch(15% 0.054 152)",
+          "oklch(25% 0.075 152)",
+          "oklch(35% 0.094 152)",
+          "oklch(45% 0.112 152)",
+          "oklch(55% 0.130 152)",
+          "oklch(70% 0.103 152)",
+          "oklch(85% 0.075 152)",
+          "oklch(95% 0.054 152)"
+        ],
+        "dark": "oklch(77% 0.14 152)"
+      },
+      "good-wash": {
+        "role": "tertiary",
+        "displayName": "Green Wash",
+        "canonical": "oklch(94.5% 0.05 152)",
+        "cssVar": "--good-wash",
+        "tonalRamp": [
+          "oklch(15% 0.021 152)",
+          "oklch(25% 0.029 152)",
+          "oklch(35% 0.036 152)",
+          "oklch(45% 0.043 152)",
+          "oklch(55% 0.050 152)",
+          "oklch(70% 0.040 152)",
+          "oklch(85% 0.029 152)",
+          "oklch(95% 0.021 152)"
+        ],
+        "dark": "oklch(30% 0.06 152)"
+      },
+      "bad": {
+        "role": "tertiary",
+        "displayName": "Red Pen",
+        "canonical": "oklch(54% 0.2 25)",
+        "cssVar": "--bad",
+        "tonalRamp": [
+          "oklch(15% 0.083 25)",
+          "oklch(25% 0.115 25)",
+          "oklch(35% 0.145 25)",
+          "oklch(45% 0.173 25)",
+          "oklch(55% 0.200 25)",
+          "oklch(70% 0.159 25)",
+          "oklch(85% 0.115 25)",
+          "oklch(95% 0.083 25)"
+        ],
+        "dark": "oklch(72% 0.16 25)"
+      },
+      "bad-wash": {
+        "role": "tertiary",
+        "displayName": "Red Wash",
+        "canonical": "oklch(95% 0.03 25)",
+        "cssVar": "--bad-wash",
+        "tonalRamp": [
+          "oklch(15% 0.012 25)",
+          "oklch(25% 0.017 25)",
+          "oklch(35% 0.022 25)",
+          "oklch(45% 0.026 25)",
+          "oklch(55% 0.030 25)",
+          "oklch(70% 0.024 25)",
+          "oklch(85% 0.017 25)",
+          "oklch(95% 0.012 25)"
+        ],
+        "dark": "oklch(30% 0.07 25)"
+      },
+      "tab-easy": {
+        "role": "tertiary",
+        "displayName": "Mint Tab Stock",
+        "canonical": "oklch(87% 0.1 165)",
+        "cssVar": "--tab-easy",
+        "tonalRamp": [
+          "oklch(15% 0.042 165)",
+          "oklch(25% 0.057 165)",
+          "oklch(35% 0.072 165)",
+          "oklch(45% 0.086 165)",
+          "oklch(55% 0.100 165)",
+          "oklch(70% 0.079 165)",
+          "oklch(85% 0.057 165)",
+          "oklch(95% 0.042 165)"
+        ]
+      },
+      "tab-medium": {
+        "role": "tertiary",
+        "displayName": "Apricot Tab Stock",
+        "canonical": "oklch(84% 0.1 62)",
+        "cssVar": "--tab-medium",
+        "tonalRamp": [
+          "oklch(15% 0.042 62)",
+          "oklch(25% 0.057 62)",
+          "oklch(35% 0.072 62)",
+          "oklch(45% 0.086 62)",
+          "oklch(55% 0.100 62)",
+          "oklch(70% 0.079 62)",
+          "oklch(85% 0.057 62)",
+          "oklch(95% 0.042 62)"
+        ]
+      },
+      "tab-hard": {
+        "role": "tertiary",
+        "displayName": "Pink Tab Stock",
+        "canonical": "oklch(84% 0.1 2)",
+        "cssVar": "--tab-hard",
+        "tonalRamp": [
+          "oklch(15% 0.042 2)",
+          "oklch(25% 0.057 2)",
+          "oklch(35% 0.072 2)",
+          "oklch(45% 0.086 2)",
+          "oklch(55% 0.100 2)",
+          "oklch(70% 0.079 2)",
+          "oklch(85% 0.057 2)",
+          "oklch(95% 0.042 2)"
+        ]
+      },
+      "tab-ink": {
+        "role": "tertiary",
+        "displayName": "Tab Ink",
+        "canonical": "oklch(26% 0.04 258)",
+        "cssVar": "--tab-ink",
+        "tonalRamp": [
+          "oklch(15% 0.017 258)",
+          "oklch(25% 0.023 258)",
+          "oklch(35% 0.029 258)",
+          "oklch(45% 0.035 258)",
+          "oklch(55% 0.040 258)",
+          "oklch(70% 0.032 258)",
+          "oklch(85% 0.023 258)",
+          "oklch(95% 0.017 258)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Welcome headline only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Problem title on the red rule."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Reference and deck card heads."
+      },
+      "panel-title": {
+        "displayName": "Panel Title",
+        "purpose": "Result panel heads and answer row labels."
+      },
+      "body-lg": {
+        "displayName": "Body Large",
+        "purpose": "Change task text on the ruled pitch."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Divider-tab text, uppercase, narrow width."
+      },
+      "annotation": {
+        "displayName": "Annotation",
+        "purpose": "Violet italic line notes on the card."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Code on the card and in the editor, ligatures off."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card-lift",
+        "value": "0 1px 1px oklch(30% 0.05 258 / 0.08), 0 12px 28px -14px oklch(30% 0.08 258 / 0.32)",
+        "dark": "0 1px 1px oklch(0% 0 0 / 0.3), 0 14px 30px -14px oklch(0% 0 0 / 0.65)",
+        "purpose": "Every card and the stacked card behind the first card."
+      },
+      {
+        "name": "contact",
+        "value": "0 1px 2px oklch(30% 0.05 258 / 0.18)",
+        "purpose": "Pressed segment and current mode tab."
+      },
+      {
+        "name": "docked-bar",
+        "value": "0 -1px 0 var(--edge), 0 -10px 24px -12px oklch(30% 0.08 258 / 0.3)",
+        "purpose": "Phone action bar only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "All state transitions and reveals."
+      },
+      {
+        "name": "state",
+        "value": "140ms to 160ms",
+        "purpose": "Hover, press and selection changes."
+      },
+      {
+        "name": "note-write",
+        "value": "560ms clip-path, 70ms stagger per row, 200ms delay",
+        "purpose": "Violet notes write in on Check."
+      },
+      {
+        "name": "bracket-draw",
+        "value": "520ms clip-path, 140ms per depth; multiplier fades 300ms after",
+        "purpose": "Loop brackets draw in on Check."
+      },
+      {
+        "name": "card-hover",
+        "value": "220ms, translateY(-3px) rotate(±0.4deg)",
+        "purpose": "Welcome deck cards lift and tilt."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "1ms",
+        "purpose": "All durations collapse under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "workbench-stack",
+        "value": "1060px"
+      },
+      {
+        "name": "phone",
+        "value": "760px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action under a card: Check, Next problem, Check my code.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Check <span class=\"ds-kbd\">⌘↵</span></button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:4px;border:1px solid var(--edge);background:var(--card);color:var(--ink);font:600 14.5px/1 Archivo,system-ui,sans-serif;cursor:pointer;transition:background-color 140ms cubic-bezier(0.16,1,0.3,1),border-color 140ms cubic-bezier(0.16,1,0.3,1),transform 140ms cubic-bezier(0.16,1,0.3,1)} .ds-btn-primary{background:var(--primary);border-color:var(--primary);color:var(--primary-ink);box-shadow:0 1px 2px oklch(30% 0.1 258 / 0.25)} .ds-btn-primary:hover{background:color-mix(in oklch,var(--primary) 86%,var(--ink))} .ds-btn:active{transform:translateY(1px)} .ds-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px} .ds-kbd{font:500 11px/1 'JetBrains Mono',monospace;padding:3px 5px;border-radius:3px;border:1px solid currentColor;opacity:.65}"
+    },
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "Secondary action on card stock.",
+      "html": "<button class=\"ds-btn-default\">Show reference</button>",
+      "css": ".ds-btn-default{height:40px;padding:0 16px;border-radius:4px;border:1px solid var(--edge);background:var(--card);color:var(--ink);font:600 14.5px/1 Archivo,system-ui,sans-serif;cursor:pointer;transition:border-color 140ms cubic-bezier(0.16,1,0.3,1),transform 140ms} .ds-btn-default:hover{border-color:var(--ink-3)} .ds-btn-default:active{transform:translateY(1px)} .ds-btn-default:focus-visible{outline:2px solid var(--primary);outline-offset:2px}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Low-weight action: Try again, Reset.",
+      "html": "<button class=\"ds-btn-quiet\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"><path d=\"M3 8a5 5 0 1 0 1.5-3.5M3 3v2.5h2.5\"/></svg>Try again</button>",
+      "css": ".ds-btn-quiet{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:4px;border:1px solid transparent;background:transparent;color:var(--ink-2);font:600 14.5px/1 Archivo,system-ui,sans-serif;cursor:pointer} .ds-btn-quiet:hover{color:var(--ink);background:color-mix(in oklch,var(--card) 70%,transparent)} .ds-btn-quiet:focus-visible{outline:2px solid var(--primary);outline-offset:2px}"
+    },
+    {
+      "name": "Answer Chips",
+      "kind": "chip",
+      "refersTo": "choice",
+      "description": "Complexity classes to pick from: rest, selected (highlighter), correct (green tick), wrong (red-pen cancel).",
+      "html": "<div class=\"ds-choices\"><button class=\"ds-choice\">O(1)</button><button class=\"ds-choice ds-sel\">O(<i>n</i>)</button><button class=\"ds-choice ds-ok\">O(<i>n</i><sup>2</sup>)</button><button class=\"ds-choice ds-bad\">O(log <i>n</i>)</button></div>",
+      "css": ".ds-choices{display:flex;flex-wrap:wrap;gap:6px;padding:10px} .ds-choice{position:relative;min-width:66px;height:38px;padding:0 12px;border:1px solid var(--edge);border-radius:4px;background:var(--card);color:var(--ink);font:500 15.5px/1 Archivo,system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 1px oklch(30% 0.05 258 / 0.06);transition:border-color 140ms,background-color 140ms} .ds-choice:hover{border-color:var(--ink-3)} .ds-choice:focus-visible{outline:2px solid var(--primary);outline-offset:2px} .ds-choice i{font-style:italic} .ds-choice sup{font-size:.68em;line-height:0;vertical-align:.5em} .ds-sel{background:var(--hl);border-color:var(--hl-edge);color:var(--hl-ink);font-weight:700} .ds-ok{background:var(--good-wash);border:2px solid var(--good);color:var(--good);font-weight:700} .ds-ok::before{content:'';position:absolute;top:-7px;right:-7px;width:16px;height:16px;border-radius:50%;background:var(--good) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5 7 11.5 12 5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\") center/12px no-repeat} .ds-bad{background:var(--bad-wash);border-color:var(--bad);color:var(--bad)} .ds-bad::after{content:'';position:absolute;left:8px;right:8px;top:62%;height:2px;background:var(--bad);border-radius:2px;transform:rotate(-4deg)}"
+    },
+    {
+      "name": "Index Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The problem card: difficulty tab on the top edge, head on the red rule, code on 28px blue rules with a violet note.",
+      "html": "<div class=\"ds-wrap\"><article class=\"ds-card\"><span class=\"ds-tab\">Easy</span><header class=\"ds-head\"><h1>Two loops in a row</h1><p><i>n</i> is the length of nums.</p></header><div class=\"ds-rules\"><div><span class=\"ds-ln\">1</span><code>for (let i = 0; i &lt; n; i++)</code><em>n passes</em></div><div><span class=\"ds-ln\">2</span><code>  total += nums[i];</code><em></em></div></div></article></div>",
+      "css": ".ds-wrap{padding:32px 16px 16px;background:var(--desk)} .ds-card{position:relative;background:var(--card);border-radius:4px;box-shadow:0 1px 1px oklch(30% 0.05 258 / 0.08),0 12px 28px -14px oklch(30% 0.08 258 / 0.32)} .ds-tab{position:absolute;top:-22px;right:28px;height:22px;padding:0 14px;display:flex;align-items:center;border-radius:6px 6px 0 0;font:700 12px/1 Archivo,sans-serif;font-stretch:80%;letter-spacing:.06em;text-transform:uppercase;color:var(--tab-ink);background:var(--tab-easy)} .ds-head{padding:22px 24px 12px;border-bottom:2px solid var(--header-rule)} .ds-head h1{margin:0 0 6px;font:700 30px/1.1 Archivo,sans-serif;font-stretch:86%;letter-spacing:-.015em;color:var(--ink)} .ds-head p{margin:0;color:var(--ink-2);font:400 14.5px/1.5 Archivo,sans-serif} .ds-rules{padding:14px 0 28px} .ds-rules>div{display:grid;grid-template-columns:2.6em max-content 1fr;font:400 14px/28px 'JetBrains Mono',monospace;font-variant-ligatures:none;background-image:linear-gradient(to top,var(--rule) 1px,transparent 1px)} .ds-ln{color:var(--ink-3);text-align:right;padding-right:14px;font-size:12px} .ds-rules code{white-space:pre;padding-right:32px;color:var(--ink);font:inherit} .ds-rules em{font:italic 500 14.5px/28px Archivo,sans-serif;color:var(--pen)}"
+    },
+    {
+      "name": "Rail Navigation",
+      "kind": "nav",
+      "refersTo": "rail-item",
+      "description": "The cobalt card box: mode switch, divider-tab group, items with status rings, current item in highlighter.",
+      "html": "<nav class=\"ds-rail\"><div class=\"ds-modes\"><a class=\"ds-mode ds-on\">Guess</a><a class=\"ds-mode\">Change</a></div><div class=\"ds-group\"><span>Easy</span><span>1/7</span></div><a class=\"ds-item ds-solved\"><i></i>First and last</a><a class=\"ds-item ds-cur\"><i></i>Sum of an array</a><a class=\"ds-item\"><i></i>Two loops in a row</a></nav>",
+      "css": ".ds-rail{background:var(--box);color:var(--box-ink);padding:16px 10px;width:264px;font:400 14px/1.3 Archivo,sans-serif} .ds-modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--box-2);border-radius:6px;padding:3px;margin-bottom:16px} .ds-mode{text-align:center;padding:7px 0;border-radius:4px;font-weight:600;color:var(--box-ink-2);cursor:pointer;transition:background-color 160ms} .ds-mode:hover{color:var(--box-ink);background:var(--box-3)} .ds-on{background:var(--box-ink);color:var(--box-2);box-shadow:0 1px 2px oklch(0% 0 0 / .2)} .ds-group{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px} .ds-group span:first-child{padding:3px 12px 2px;border-radius:5px 5px 0 0;font:700 12px/1.3 Archivo,sans-serif;font-stretch:80%;letter-spacing:.05em;text-transform:uppercase;color:var(--tab-ink);background:var(--tab-easy);box-shadow:0 2px 0 var(--tab-easy)} .ds-group span:last-child{font-size:12px;color:var(--box-ink-2);padding-right:6px} .ds-item{display:grid;grid-template-columns:18px 1fr;gap:8px;align-items:center;padding:6px 8px;border-bottom:1px solid oklch(100% 0 0 / .07);cursor:pointer} .ds-group+.ds-item{border-top:2px solid var(--tab-easy)} .ds-item:hover{background:var(--box-3)} .ds-item i{width:14px;height:14px;border-radius:50%;border:1.5px solid currentColor;opacity:.5} .ds-solved i{background:var(--tab-easy);border-color:var(--tab-easy);opacity:1} .ds-cur{background:var(--hl);color:var(--hl-ink);font-weight:600;border-radius:2px}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "input",
+      "refersTo": "",
+      "description": "Language switch in the card head.",
+      "html": "<div class=\"ds-seg\"><button aria-pressed=\"true\">JavaScript</button><button>Python</button></div>",
+      "css": ".ds-seg{display:inline-grid;grid-auto-flow:column;gap:2px;padding:2px;border:1px solid var(--edge);border-radius:6px;background:var(--card-2)} .ds-seg button{border:0;background:transparent;padding:5px 12px;border-radius:4px;font:500 13.5px/1.3 Archivo,sans-serif;color:var(--ink-2);cursor:pointer} .ds-seg button:hover{color:var(--ink)} .ds-seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px oklch(30% 0.05 258 / .18)} .ds-seg button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}"
+    },
+    {
+      "name": "Verdict",
+      "kind": "card",
+      "refersTo": "",
+      "description": "The grade under the answers, bordered in grading green or red.",
+      "html": "<div class=\"ds-verdict\"><h2>✕ Time right, space wrong.</h2><p>Time <b>O(<i>n</i><sup>2</sup>)</b>, space <b>O(1)</b>. Only two index variables are kept.</p></div>",
+      "css": ".ds-verdict{display:grid;gap:4px;padding:14px 18px;border-radius:4px;background:var(--card);border:2px solid var(--bad)} .ds-verdict h2{margin:0;font:700 19px/1.25 Archivo,sans-serif;font-stretch:90%;color:var(--bad)} .ds-verdict p{margin:0;max-width:72ch;color:var(--ink-2);font:400 15.5px/1.55 Archivo,sans-serif} .ds-verdict b{color:var(--ink)} .ds-verdict sup{font-size:.68em;line-height:0;vertical-align:.5em}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Leitner Box",
+    "overview": "Practice is a deck of flashcards. Each problem is one white index card with pale-blue rules and one red header rule. The cards stand in a cobalt card box, which is the left rail. Code is written on the rules. The answer is graded onto the same card in violet pen.\n\nThe system is light and dense, like a desk under good light. The card is the only raised object. Everything else is flat: the desk, the rail, the answer controls. Colour carries meaning, not decoration. Each ink has one job, and no ink does two.\n\nNothing disappears on this desk. A wrong pick or a replaced cost stays visible under a drawn red-pen stroke. The world rejects two category defaults: the dark IDE clone with a neon accent, and the cream editorial page.",
+    "keyCharacteristics": [
+      "White ruled cards on a pale blue-grey desk, held by a cobalt rail.",
+      "One 28px ruled pitch for code, notes, task text and brackets.",
+      "One red rule under every card head.",
+      "Violet pen for annotations, highlighter yellow for the current selection, green and red for grading.",
+      "Divider-tab stock (mint, apricot, pink) for difficulty.",
+      "Archivo with its narrow widths for headings and labels. JetBrains Mono for code."
+    ],
+    "rules": [
+      {
+        "name": "The One Highlighter Rule",
+        "body": "Highlighter yellow marks the current selection and nothing else. A status, a warning or an emphasis never uses it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Violet Pen Rule",
+        "body": "Violet is the marking pen. It writes annotations on the card and never paints UI chrome. Blue cannot do this job, because blue is the cobalt primary.",
+        "section": "colors"
+      },
+      {
+        "name": "The Grading Ink Rule",
+        "body": "Green and red mean right and wrong. They never decorate, and difficulty never uses them.",
+        "section": "colors"
+      },
+      {
+        "name": "The Italic Variable Rule",
+        "body": "Complexity classes set the variable in italic (O(*n* log *n*)). Superscripts sit at 0.68em so they never break the line pitch.",
+        "section": "typography"
+      },
+      {
+        "name": "The Ruled Pitch Rule",
+        "body": "Every code line, note, bracket and task line snaps to the 28px pitch, with a 1px blue rule at the bottom of each row. New card content that holds lines sits on the same rules.",
+        "section": "layout"
+      },
+      {
+        "name": "The One Raised Object Rule",
+        "body": "Only cards lift. The desk, the rail, chips and buttons stay flat.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Red Header Rule",
+        "body": "Every card head ends in a single 2px red rule. Problem cards, the editor bar, result panels and the welcome deck cards all carry it.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Cancel, Don't Erase Rule",
+        "body": "A wrong choice or a replaced cost gets one drawn 2px red stroke at -4deg, across 62% of the height. Never use `text-decoration: line-through`, and never hide the cancelled value.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** set every line of code, notes and task text on the 28px ruled pitch.",
+      "**Do** end every card head with the 2px red header rule.",
+      "**Do** write annotations in violet pen (`pen`), italic Archivo.",
+      "**Do** keep highlighter yellow for the current selection only.",
+      "**Do** cancel wrong or replaced values with the drawn red stroke and leave them readable.",
+      "**Do** mark difficulty with mint, apricot and pink divider-tab stock.",
+      "**Do** set complexity variables in italic and keep superscripts at 0.68em.",
+      "**Do** redefine every new colour token for dark mode."
+    ],
+    "donts": [
+      "**Don't** build a dark IDE clone with a neon accent, or a cream editorial page.",
+      "**Don't** use highlighter yellow for status, warnings or emphasis.",
+      "**Don't** use blue for annotations; blue is the cobalt primary.",
+      "**Don't** use green or red for anything except grading.",
+      "**Don't** strike values with `text-decoration: line-through`.",
+      "**Don't** lift anything except cards.",
+      "**Don't** turn on code ligatures."
+    ]
+  }
+}
