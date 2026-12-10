@@ -1,0 +1,50 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "azeret mono",
+        "createdAt": "2026-12-10T13:39:35.025Z",
+        "reason": "agent: concept mocks for a replacement world; the old DESIGN.md is being replaced per owner brief"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "geist mono",
+        "createdAt": "2026-12-10T13:39:35.043Z",
+        "reason": "agent: concept mocks for a replacement world; the old DESIGN.md is being replaced per owner brief"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "martian mono",
+        "createdAt": "2026-12-10T13:39:35.058Z",
+        "reason": "agent: concept mocks for a replacement world; the old DESIGN.md is being replaced per owner brief"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "mono\",ui-monospace,monospace",
+        "createdAt": "2026-12-10T13:39:35.072Z",
+        "reason": "agent: concept mocks for a replacement world; the old DESIGN.md is being replaced per owner brief"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "concepts/c/question.html"
+        ],
+        "createdAt": "2026-12-10T13:39:35.088Z",
+        "reason": "agent: the next-rung sheet is cropped by the viewport on purpose (peek)"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "concepts/c/wrong.html"
+        ],
+        "createdAt": "2026-12-10T13:39:35.105Z",
+        "reason": "agent: the next-rung sheet is cropped by the viewport on purpose (peek)"
+      }
+    ]
+  }
+}

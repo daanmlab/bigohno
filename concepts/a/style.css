@@ -9,12 +9,12 @@
   --rating-ink: oklch(25% 0.08 266);
   --miss: oklch(74% 0.15 32);
   --hit: oklch(82% 0.14 155);
-  --ramp-1: oklch(48% 0.07 95);
-  --ramp-2: oklch(55% 0.08 95);
-  --ramp-3: oklch(62% 0.1 95);
-  --ramp-4: oklch(69% 0.11 95);
-  --ramp-5: oklch(76% 0.12 95);
-  --ramp-6: oklch(83% 0.14 95);
+  --ramp-1: oklch(63% 0.09 95);
+  --ramp-2: oklch(67% 0.10 95);
+  --ramp-3: oklch(71% 0.11 95);
+  --ramp-4: oklch(75% 0.12 95);
+  --ramp-5: oklch(79% 0.13 95);
+  --ramp-6: oklch(84% 0.14 95);
   --ramp-7: oklch(89% 0.15 95);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -59,7 +59,7 @@ body {
 .code { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0,1fr) 360px; column-gap: 40px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 14px 0; }
 .line { display: contents; }
 .src { font-size: 19px; line-height: 40px; white-space: pre; display: flex; }
-.ln { width: 40px; color: var(--muted); opacity: 0.7; font-size: 13px; flex: none; }
+.ln { width: 40px; color: var(--muted); font-size: 13px; flex: none; }
 .note { font-size: 13px; line-height: 1.45; color: var(--rating); padding-top: 10px; border-left: 1px solid var(--rule); padding-left: 16px; min-height: 40px; }
 .note.empty { color: transparent; }
 .kw { color: oklch(80% 0.09 250); }
