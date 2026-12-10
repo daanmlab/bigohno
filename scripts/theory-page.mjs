@@ -38,7 +38,7 @@ const CLASSES = [
 for (let i = 1; i < n; i *= 2) {
   steps++;
 }` },
-  { id: "sqrtn", at: "32", shape: "The loop stops when `i * i > n`. Trial division.", src: `for (let d = 2; d * d <= n; d++) {
+  { id: "sqrtn", at: "32", shape: "The loop stops when `d * d > n`. Trial division.", src: `for (let d = 2; d * d <= n; d++) {
   if (n % d === 0) return false;
 }
 return true;` },
