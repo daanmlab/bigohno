@@ -33,3 +33,15 @@ export const change = [
   "fibonacci",
   "range-sums",
 ];
+
+// The ladder for the default drill: rung 1 (easiest) to rung 7 (hardest).
+// The page opens on rung 7. A miss drops to rung 1; a right answer moves up one rung.
+export const ladder = [
+  ["first-and-last", "sum-array", "two-loops-in-a-row"],
+  ["reversed-copy", "doubling-loop", "binary-search"],
+  ["has-duplicate-nested", "triangle-loop", "nested-doubling"],
+  ["is-prime", "all-pair-sums", "memo-fibonacci"],
+  ["merge-sort", "triple-loop", "naive-fibonacci"],
+  ["hidden-includes", "halving-work"],
+  ["slice-recursion", "subsets"],
+];

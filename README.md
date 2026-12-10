@@ -2,10 +2,12 @@
 
 A small static site for practising Big-O time and space complexity.
 
-- **Guess**: read a function in JavaScript or Python, pick its time and space complexity, then
-  read a line-by-line explanation. Brackets in the margin show each loop and its multiplier.
-- **Change**: rewrite a function to hit a target complexity. The site runs your code against
-  test cases, compares it with a reference on large inputs, and measures how it grows.
+- **Ladder** (the default): the page opens on a hard function and asks its time and space
+  complexity. A miss drops you to rung 1 of 7; each right answer moves you up one rung, until
+  you beat a hard one again. After every answer, carets under the code and a note per line
+  show why, with the correct growth curve drawn against the one you picked.
+- **Change drill**: rewrite a function to hit a target complexity. The site runs your code
+  against test cases, compares it with a reference on large inputs, and measures how it grows.
 
 There is no build step and no backend.
 
@@ -21,7 +23,7 @@ The page loads problem files as ES modules, so it needs an HTTP server. Opening
 To share it from a machine without a public address, put a tunnel in front of the server, for
 example `ssh -R 80:localhost:8765 nokey@localhost.run` or `cloudflared tunnel --url http://localhost:8765`.
 
-## How Change mode measures complexity
+## How the change drill measures complexity
 
 User code runs in a Web Worker, so slow or endless code is stopped after 15 seconds.
 
@@ -43,7 +45,8 @@ Rewrites run in JavaScript only.
 ## Add a problem
 
 1. Copy a file in `problems/guess/` or `problems/change/` and edit it.
-2. Add its id to `problems/index.js`.
+2. Add its id to `problems/index.js`. A guess problem also goes on one rung of `ladder` in
+   the same file (rung 1 is the easiest, rung 7 the hardest).
 3. Run `node scripts/check-problems.mjs`. It checks the annotations, runs every change-mode
    start and reference, and fails if the measured classes differ from the declared ones.
 

@@ -7,23 +7,22 @@ related_targets: []
 
 # Surface: Complexity Trainer app (index.html)
 
-Scope: the whole single-page app: welcome, Guess mode, Change mode. Visitor mode: Operate.
-Audience and job: one developer practising Big-O alone in short laptop sessions. Read a function, name its cost, learn why line by line; rewrite a function to a target cost and have it measured.
-Constraints: static, no build step; keep all 19 Guess and 9 Change problems, the editor, tests and growth chart working.
-Unresolved: none. Run was unattended (dispatched worker); the assigned direction was taken without a decision page.
+Scope: the whole single-page app: the ladder drill (default, opens on a hard problem) and the Change drill (secondary). Visitor mode: Operate.
+Audience and job: one developer practising Big-O alone, on a laptop or a 390x844 phone, in short sessions. Read a function, name its time and space cost, read the why line by line, climb back after a miss; rewrite a function to a target cost and have it measured.
+Constraints: static, no build step; keep all problem files, lib/complexity.js, lib/engine.js, the worker, the editor, tests and the growth measurement. Terminal feel is pinned (look only: no window chrome, no prompt, no scanlines). Owner addition: a small growth curve inside every complexity choice, and the correct curve against the picked one in the diagnostics.
+Unresolved: none. The owner chose B2 from the decision page at /concepts/.
 
 ## Direction contract
 
-THESIS: Practice is a deck of flashcards. Each problem is one ruled index card; the code is written on its blue rules, and the answer is graded onto the same card. Refuses the category default: a dark IDE clone with a neon accent, and its opposite, the cream editorial page.
+THESIS: Code owns the screen, and the answer is checked like code. The function is set at display size on near-black; a miss prints compiler-style carets straight under the costly lines, at code size, with the reason beside them. Refuses the category default: a problem-statement panel beside a small editor, tabs, and a verdict toast.
 
-OWN-WORLD: Cobalt card-box rail (oklch ~40% 0.14 258) holding white ruled cards with pale-blue line rules and one red header rule. Difficulty uses divider-tab stock colours: mint (easy), apricot (medium), pink (hard). Medium is apricot, not canary, because canary collided with the highlighter. Violet ink writes every annotation (a teacher's marking pen; blue would merge with the cobalt primary, red and green are taken by grading). Highlighter yellow is reserved for the current selection and nothing else. Grading: green ink for right, red pen strokes that cancel wrong marks without hiding them. Archivo (with its narrow width for labels), JetBrains Mono for code.
+OWN-WORLD: Near-black ground (oklch ~15% 0.006 260), white ink as the only interface colour, keywords dimmed to grey instead of syntax colours. Diagnostic colours live only in diagnostics and grading: error red, note blue, help green. Geist Mono, self-hosted, for everything. Hairline 1px borders, 4px radius, no shadows, no gradients. Growth curves are thin 1.5px monochrome strokes.
 
-STORY: The visitor picks a card from the box, reads the code on the rules, highlights one time and one space answer, and checks. The card is graded in place: brackets and notes are written beside each line. In Change mode the starting cost is cancelled in red pen and the target written beside it; the rewrite is measured and the result filed on cards beside the editor.
+STORY: The visitor lands on a hard function with no home page. They pick a time and a space class (each choice shows its curve) and check. A miss prints carets and notes under every annotated line, an error summary, the picked curve against the true one, and a help line that drops them to rung 1. A right answer prints the same notes in blue and moves them up a rung. Clearing rung 7 offers another hard problem or the Change drill.
 
-FIRST VIEWPORT: Left, the cobalt rail: brand, Guess/Change tabs, problem list grouped under coloured divider tabs with counts. Right, one large index card: title on the red rule, difficulty tab at the card's top edge, n definition, then the code on 28px rules with gutter and line numbers. Under the card, the Time and Space answer rows and the primary Check button. On phones the rail becomes a top bar with a select.
+FIRST VIEWPORT: Top status line: brand left, seven-segment ladder and "rung 7/7" right, a Change drill link and JS/Python switch. Left stage: problem title line, then the code at up to 30px, scaled to fit the stage width, wrapping with a hanging indent below a 12px floor. Right rail (320px): time choices, space choices (3-column grid, curve plus label), the white Check button. On a phone the rail becomes a bottom sheet that stays on screen: choices in a 5-column grid and a full-width Check or Continue button.
 
-FORM: index-card flashcards (Leitner box); position 4 of 7 on the ordered list; seed:2f2f994d45fb8628.
-Raises: from the jet-age ticket wallet, nothing disappears, it cancels: wrong picks and the replaced cost stay visible under a drawn red-pen stroke. From the orienteering map, one ink reserved for the active leg: highlighter yellow marks only the current selection. From the Crouwel grid specimen, a visible construction grid: every code line, note and bracket snaps to the card's ruled pitch.
-Signature interaction: grading in place. On Check, the notes and cost brackets write onto the card row by row in violet ink, and the chosen chips get a green tick or a red cancel stroke.
+FORM: compiler diagnostics fused with one function owning the screen; IMPECCABLE'S PICK (position 1 of 7 on the ordered list), fused with the vertical-feed challenger; seed:a59e2ea88ab264de.
+Signature interaction: the code itself carries the diagnostic. Carets are generated from the line's own characters (spaces kept, every other character a caret), so they wrap exactly with the line, and the note prints under them.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

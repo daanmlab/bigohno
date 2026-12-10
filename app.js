@@ -1,32 +1,41 @@
-import { guess as guessIds, change as changeIds } from "./problems/index.js";
-import { CLASSES, html as cxHtml, classify, rank, parseAnnotated, stripMarkers } from "./lib/complexity.js";
+import { guess as guessIds, change as changeIds, ladder as ladderIds } from "./problems/index.js";
+import { CLASSES, byId, html as cxHtml, classify, rank, parseAnnotated, stripMarkers } from "./lib/complexity.js";
 
 // ---------- data ----------
 const problems = { guess: [], change: [] };
-const DIFFS = ["easy", "medium", "hard"];
+const guessById = new Map();
+const RUNGS = ladderIds.length;
 
 async function loadProblems() {
   const load = (dir, ids) => Promise.all(ids.map((id) => import(`./problems/${dir}/${id}.js`).then((m) => m.default)));
   [problems.guess, problems.change] = await Promise.all([load("guess", guessIds), load("change", changeIds)]);
+  problems.guess.forEach((p) => guessById.set(p.id, p));
 }
+const rungOf = (id) => ladderIds.findIndex((r) => r.includes(id));
 
 // ---------- persistence (per viewer, optional) ----------
 const store = {
   get(key, fallback) {
     try {
-      const v = localStorage.getItem("ct:" + key);
+      const v = localStorage.getItem("ct2:" + key);
       return v == null ? fallback : JSON.parse(v);
     } catch { return fallback; }
   },
   set(key, value) {
-    try { localStorage.setItem("ct:" + key, JSON.stringify(value)); } catch { /* storage off: fine */ }
+    try { localStorage.setItem("ct2:" + key, JSON.stringify(value)); } catch { /* storage off: fine */ }
   },
 };
-const solved = { guess: store.get("solved:guess", {}), change: store.get("solved:change", {}) };
-function markSolved(mode, id) {
-  solved[mode][id] = true;
-  store.set("solved:" + mode, solved[mode]);
-  renderRail(mode, id);
+
+// Ladder state: the rung (0-based), the problem on screen, and the last problem used per rung.
+const climb = Object.assign({ rung: RUNGS - 1, id: ladderIds[RUNGS - 1][0], last: {} }, store.get("climb", {}));
+const saveClimb = () => store.set("climb", climb);
+function pickOnRung(rung, avoid) {
+  const pool = ladderIds[rung];
+  const prev = climb.last[rung];
+  let i = (pool.indexOf(prev) + 1) % pool.length;
+  if (pool[i] === avoid && pool.length > 1) i = (i + 1) % pool.length;
+  climb.last[rung] = pool[i];
+  return pool[i];
 }
 
 // ---------- helpers ----------
@@ -37,27 +46,61 @@ function h(html) {
   t.innerHTML = html.trim();
   return t.content.firstElementChild;
 }
-const ICON = {
-  check: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  cross: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-  dot: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="currentColor" opacity=".5"/></svg>',
-  play: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7-4.5z" fill="currentColor"/></svg>',
-  reset: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3M3.5 2.5v3h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  eye: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>',
-  arrow: '<svg class="arrow" viewBox="0 0 18 12" aria-hidden="true"><path d="M1 6h15M11.5 1.5 16 6l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  next: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  tick: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+const label = (id) => (byId[id] ? byId[id].label : id);
+const shortLabel = (id) => label(id).replace(/^O\((.*)\)$/, "$1");
+const params = new URLSearchParams(location.search);
+const noMotion = params.has("pick");
+
+// ---------- growth curves ----------
+// Each class drawn over n = 1..16. Choices normalise each curve on its own, so the shape shows.
+// Comparisons share one scale, so a slow class flattens next to a fast one.
+const N1 = 16;
+const fOf = (id) => {
+  const c = byId[id];
+  return (n) => (c.lf ? Math.exp(c.lf(n)) : c.f(n));
 };
-const cx = (id) => `<span class="cx">${cxHtml(id)}</span>`;
-const nVar = (text) => esc(text).replace(/\bn\b/g, "<i>n</i>");
+const LIFT = 0.08; // keep every curve off the bottom edge, so a slow class still shows
+function curvePoints(id, w, h, max, samples = 40) {
+  const f = fOf(id);
+  const pts = [];
+  for (let k = 0; k <= samples; k++) {
+    const n = 1 + (k / samples) * (N1 - 1);
+    let y;
+    if (id === "1") y = max == null ? 0.12 : 1 / max;
+    else y = f(n) / (max == null ? f(N1) : max);
+    pts.push([(k / samples) * w, h - (LIFT + (1 - LIFT) * Math.min(1, y)) * h]);
+  }
+  return pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
+}
+const choiceCurve = (id) => `<svg class="curve" viewBox="0 0 60 16" preserveAspectRatio="none" aria-hidden="true"><path d="${curvePoints(id, 60, 15, null)}"/></svg>`;
+function comparePlot(dim, truth, pick) {
+  const phone = window.matchMedia("(max-width: 760px)").matches;
+  const W = phone ? 166 : 216, H = phone ? 64 : 80, LW = phone ? 50 : 64;
+  const same = truth === pick;
+  const max = Math.max(fOf(truth)(N1), pick ? fOf(pick)(N1) : 0);
+  const end = (id) => {
+    const f = fOf(id);
+    const y = id === "1" ? 1 / max : f(N1) / max;
+    return H - (LIFT + (1 - LIFT) * Math.min(1, y)) * H;
+  };
+  const ty = end(truth), py = pick && !same ? end(pick) : null;
+  const sep = py != null && Math.abs(ty - py) < 13 ? (ty < py ? -7 : 7) : 0;
+  return `<figure class="plot">
+    <figcaption>${dim} · n = 1 to ${N1}</figcaption>
+    <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${dim}: ${label(truth)}${py != null ? ` against your ${label(pick)}` : ""}">
+      <path class="truth" transform="scale(${(W - LW) / W} 1)" d="${curvePoints(truth, W, H, max)}"/>
+      ${py != null ? `<path class="pick" transform="scale(${(W - LW) / W} 1)" d="${curvePoints(pick, W, H, max)}"/>` : ""}
+      <text class="t" x="${W - LW + 6}" y="${Math.max(10, Math.min(H, ty + 4 + sep))}">${esc(label(truth))}</text>
+      ${py != null ? `<text class="p" x="${W - LW + 6}" y="${Math.max(10, Math.min(H, py + 4 - sep))}">${esc(label(pick))}</text>` : ""}
+    </svg>
+  </figure>`;
+}
 
 // ---------- syntax highlighting ----------
 function highlightLines(code, lang) {
   const lines = [[]];
-  const mode = lang === "python" ? "python" : "javascript";
-  window.CodeMirror.runMode(code, mode, (text, style) => {
-    const parts = text.split("\n");
-    parts.forEach((part, i) => {
+  window.CodeMirror.runMode(code, lang === "python" ? "python" : "javascript", (text, style) => {
+    text.split("\n").forEach((part, i) => {
       if (i > 0) lines.push([]);
       if (!part) return;
       const cls = style ? style.split(" ").map((s) => "tok-" + s).join(" ") : "";
@@ -67,242 +110,152 @@ function highlightLines(code, lang) {
   return lines.map((l) => l.join(""));
 }
 
-// ---------- the score: annotated code with cost brackets ----------
-const LINE = 28;
-function renderScore(src, lang, { revealed = false, hint = true } = {}) {
+// ---------- the code, and the diagnostic drawn on it ----------
+// Carets copy the line's own characters (spaces kept), so they wrap exactly where the line wraps.
+const caretsFor = (code, ch) => code.replace(/\S/g, ch);
+// A note is about cost when it opens a loop bracket or states a growth term; other notes are context.
+const isCostly = (note, opensLoop) => opensLoop || /O\(|×|²|³|\bn\s*[×x*]\s*n\b|log₂? n|each level|copies n|\bn elements/.test(note);
+function renderCode(src, lang, reveal) {
   const { lines, brackets } = parseAnnotated(src);
-  const code = lines.map((l) => l.code).join("\n");
-  const hl = highlightLines(code, lang);
-  const maxDepth = brackets.reduce((m, b) => Math.max(m, b.depth + 1), 0);
-  const labelRoom = 52;
-  const step = 14;
-  const gutter = maxDepth ? labelRoom + maxDepth * step + 10 : 12;
-
-  const el = h(`<div class="score${revealed ? " revealed" : ""}"><div class="score-grid" style="--gutter:${gutter}px"></div></div>`);
-  const grid = el.firstElementChild;
-  const frag = document.createDocumentFragment();
+  const hl = highlightLines(lines.map((l) => l.code).join("\n"), lang);
+  const mult = Object.fromEntries(brackets.map((b) => [b.from, b.label]));
+  const el = h(`<div class="code${reveal === "miss" ? " miss" : ""}"></div>`);
+  let k = 0;
   lines.forEach((l, i) => {
-    const gut = document.createElement("div");
-    gut.className = "gut";
-    gut.dataset.row = i;
-    const ln = h(`<div class="ln" data-row="${i}">${i + 1}</div>`);
-    const c = document.createElement("div");
-    c.className = "code";
-    c.dataset.row = i;
-    c.innerHTML = hl[i] || " ";
-    c.style.setProperty("--ind", l.code.match(/^ */)[0].length);
-    const note = document.createElement("div");
-    note.className = "note";
-    note.dataset.row = i;
-    note.style.setProperty("--i", i);
-    note.innerHTML = l.note ? `<span class="ink">${nVar(l.note)}</span>` : "";
-    if (i === 0 && hint && !revealed) {
-      note.className = "notes-hint";
-      note.textContent = "Notes appear here after you answer.";
+    const ind = l.code.match(/^ */)[0].length;
+    el.append(h(`<div class="row" style="--ind:${ind}"><span class="no">${i + 1}</span><span class="src">${hl[i] || " "}</span></div>`));
+    if (reveal && l.note) {
+      const m = mult[i] ? `<span class="mult">×${esc(mult[i])}</span>` : "";
+      const tone = isCostly(l.note, !!mult[i]) ? "cost" : "ctx";
+      if (l.code.trim()) el.append(h(`<div class="row mark ${tone}" style="--ind:${ind};--k:${k}" aria-hidden="true"><span class="no"></span><span class="src">${caretsFor(l.code, tone === "cost" ? "^" : "-")}</span></div>`));
+      el.append(h(`<div class="lab ${tone}" style="--ind:${ind};--k:${k}"><span></span><p>${m}${esc(l.note)}</p></div>`));
+      k++;
     }
-    frag.append(gut, ln, c, note);
   });
-  grid.append(frag);
-
-  if (brackets.length) {
-    const layer = h(`<div class="brackets" style="width:${gutter}px"></div>`);
-    brackets.forEach((b) => {
-      const left = labelRoom + b.depth * step;
-      const br = h(`<div class="bracket" aria-hidden="true"><span class="line"></span><span class="mult">×${esc(b.label)}</span></div>`);
-      Object.assign(br.style, {
-        top: b.from * LINE + 5 + "px",
-        height: (b.to - b.from + 1) * LINE - 10 + "px",
-        left: left + "px",
-        width: gutter - left - 2 + "px",
-      });
-      br.dataset.from = b.from;
-      br.dataset.to = b.to;
-      br.style.setProperty("--d", b.depth);
-      // Every label sits in the label column, left of all bracket lines, so no line crosses it.
-      Object.assign(br.querySelector(".mult").style, { top: LINE / 2 - 5 + "px", left: -left + "px", width: labelRoom - 6 + "px" });
-      layer.append(br);
-    });
-    el.append(layer);
-    // Notes can wrap (narrow screens), so place brackets from the real row positions.
-    el._place = () => {
-      const top0 = grid.offsetTop + parseFloat(getComputedStyle(grid).paddingTop);
-      layer.querySelectorAll(".bracket").forEach((br) => {
-        const a = grid.querySelector(`.code[data-row="${br.dataset.from}"]`);
-        const z = grid.querySelector(`.code[data-row="${br.dataset.to}"]`);
-        if (!a || !z) return;
-        br.style.top = a.offsetTop - top0 + 5 + "px";
-        br.style.height = z.offsetTop + z.offsetHeight - a.offsetTop - 10 + "px";
-      });
-    };
-  }
-
-  // Hovering a note lights up its code line.
-  grid.addEventListener("mouseover", (e) => {
-    const row = e.target.closest("[data-row]")?.dataset.row;
-    grid.querySelectorAll(".row-hover").forEach((n) => n.classList.remove("row-hover"));
-    if (row == null || !el.classList.contains("revealed")) return;
-    grid.querySelectorAll(`[data-row="${row}"]`).forEach((n) => n.classList.add("row-hover"));
-  });
-  grid.addEventListener("mouseleave", () => grid.querySelectorAll(".row-hover").forEach((n) => n.classList.remove("row-hover")));
+  el.dataset.cols = Math.max(...lines.map((l) => l.code.length), 20);
+  el.dataset.rows = lines.length;
+  el.dataset.notes = k;
   return el;
 }
-function revealScore(el) {
-  const hintEl = el.querySelector(".notes-hint");
-  if (hintEl) {
-    hintEl.className = "note";
-    hintEl.innerHTML = hintEl.dataset.note ? `<span class="ink">${nVar(hintEl.dataset.note)}</span>` : "";
-  }
-  requestAnimationFrame(() => {
-    el.classList.add("revealed");
-    el._place && el._place();
-  });
-}
-window.addEventListener("resize", () => document.querySelectorAll(".score.revealed").forEach((el) => el._place && el._place()));
 
-// ---------- rail ----------
-function renderRail(mode, currentId) {
-  document.querySelectorAll(".mode").forEach((a) => {
-    if (a.dataset.mode === mode) a.setAttribute("aria-current", "page");
+let chRatio = 0;
+function measureCh() {
+  const probe = h(`<span style="position:absolute;visibility:hidden;font-size:100px;white-space:pre;font-family:'Geist Mono',ui-monospace,monospace">0000000000</span>`);
+  document.body.append(probe);
+  chRatio = probe.getBoundingClientRect().width / 1000 || 0.6;
+  probe.remove();
+}
+// Scale the code to the stage: as large as the width allows, never above 30px, never
+// below a floor. Under the floor it wraps with a hanging indent instead of overflowing.
+function fitCode(codeEl, stage) {
+  if (!codeEl || !stage) return;
+  if (!chRatio) measureCh();
+  const phone = window.matchMedia("(max-width: 760px)").matches;
+  const avail = codeEl.parentElement.clientWidth;
+  const cols = +codeEl.dataset.cols + 3.5;
+  let fs = avail / (cols * chRatio);
+  const rows = +codeEl.dataset.rows;
+  const height = stage.clientHeight - 150;
+  if (height > 120) fs = Math.min(fs, height / (rows * 1.7));
+  // Same size before and after an answer; the stage scrolls when the diagnostic is long.
+  fs = Math.max(phone ? 12 : Math.min(20, avail / (cols * chRatio)), Math.min(phone ? 17 : 30, fs));
+  codeEl.style.setProperty("--fs", fs.toFixed(1) + "px");
+}
+let fitters = [];
+window.addEventListener("resize", () => fitters.forEach((f) => f()));
+
+// ---------- status line ----------
+function renderStatus({ path, rung, mark, lang, onLang }) {
+  document.querySelectorAll(".paths a").forEach((a) => {
+    if (a.dataset.path === path) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
-  const list = $("#problem-list");
-  const select = $("#problem-select");
-  const items = problems[mode] || [];
-  list.innerHTML = "";
-  select.innerHTML = "";
-  for (const d of DIFFS) {
-    const group = items.filter((p) => p.difficulty === d);
-    if (!group.length) continue;
-    const done = group.filter((p) => solved[mode][p.id]).length;
-    list.append(h(`<div class="rail-group" data-d="${d}"><span>${d}</span><span>${done}/${group.length}</span></div>`));
-    const og = document.createElement("optgroup");
-    og.label = d[0].toUpperCase() + d.slice(1);
-    for (const p of group) {
-      const isSolved = !!solved[mode][p.id];
-      const a = h(`<a class="rail-item${isSolved ? " solved" : ""}" href="#/${mode}/${p.id}"><span class="mark">${isSolved ? ICON.tick : ""}</span><span class="title">${esc(p.title)}</span></a>`);
-      if (p.id === currentId) a.setAttribute("aria-current", "page");
-      if (isSolved) a.setAttribute("aria-label", p.title + " (solved)");
-      list.append(a);
-      const o = new Option((isSolved ? "✓ " : "") + p.title, p.id, false, p.id === currentId);
-      og.append(o);
-    }
-    select.append(og);
+  const end = $("#status-end");
+  end.innerHTML = "";
+  if (onLang) {
+    const seg = h(`<div class="seg" role="group" aria-label="Language"><button type="button" data-lang="js">JS</button><button type="button" data-lang="python">Python</button></div>`);
+    seg.querySelectorAll("button").forEach((b) => {
+      b.setAttribute("aria-pressed", b.dataset.lang === lang);
+      b.onclick = () => onLang(b.dataset.lang);
+    });
+    end.append(seg);
   }
-  select.onchange = () => { location.hash = `#/${mode}/${select.value}`; };
-  const total = items.length;
-  const done = items.filter((p) => solved[mode][p.id]).length;
-  $("#progress-line").textContent = `${done} of ${total} ${mode === "guess" ? "read correctly" : "rewritten"}`;
-  const cur = list.querySelector('[aria-current="page"]');
-  if (cur) cur.scrollIntoView({ block: "nearest" });
+  if (rung != null) {
+    const segs = ladderIds.map((_, i) => {
+      let c = i < rung ? "done" : i === rung ? "now" : "";
+      if (mark && mark.at === i) c = mark.kind;
+      return `<span class="${c}"></span>`;
+    }).join("");
+    end.append(h(`<div class="ladder" role="img" aria-label="Rung ${rung + 1} of ${RUNGS}">${segs}</div>`));
+    end.append(h(`<span class="rung"><span class="rw">rung </span>${rung + 1}/${RUNGS}</span>`));
+  }
 }
 
-function nextProblem(mode, id) {
-  const items = problems[mode];
-  const i = items.findIndex((p) => p.id === id);
-  const after = [...items.slice(i + 1), ...items.slice(0, i)];
-  return after.find((p) => !solved[mode][p.id]) || items[(i + 1) % items.length];
-}
-
-// ---------- welcome ----------
-function renderWelcome() {
-  renderRail("guess", null);
-  document.querySelectorAll(".mode").forEach((a) => a.removeAttribute("aria-current"));
-  const g = problems.guess.length;
-  const c = problems.change.length;
-  const gp = problems.guess[0];
-  const cp = problems.change[0];
-  return h(`<section class="welcome">
-    <h1>Read the cost of code at a glance.</h1>
-    <p>Two decks of practice cards. Read a function and name its cost, or rewrite one until it meets a target. Every answer comes back marked up line by line.</p>
-    <div class="deck">
-      <a class="card" href="#/guess/${gp.id}">
-        <span class="card-tab">${g} cards</span>
-        <div class="problem-head"><h2>Guess</h2><span class="count">Time and space, then the why</span></div>
-        <div class="lines">
-          <p class="sample">for (let i = 0; i < n; i++)   <span class="ann">n passes</span></p>
-          <p class="sample">  for (let j = 0; j < n; j++) <span class="ann">n each: n²</span></p>
-          <p>Pick a time and a space class. The card is then marked line by line, with loop brackets in the margin.</p>
-        </div>
-        <span class="go">Start with “${esc(gp.title)}” ${ICON.next}</span>
-      </a>
-      <a class="card" href="#/change/${cp.id}">
-        <span class="card-tab medium">${c} cards</span>
-        <div class="problem-head"><h2>Change</h2><span class="count">Rewrite to a target</span></div>
-        <div class="lines">
-          <p class="sample">Time  <span class="cancel">O(<i>n</i><sup>2</sup>)</span>  →  O(<i>n</i>)</p>
-          <p>Edit the function in the browser. It runs against test cases, then at growing input sizes. The growth curve shows if you hit the target.</p>
-        </div>
-        <span class="go">Start with “${esc(cp.title)}” ${ICON.next}</span>
-      </a>
-    </div>
-  </section>`);
-}
-
-// ---------- guess mode ----------
-const CHOICE_IDS = CLASSES.map((c) => c.id);
-function renderGuess(p) {
+// ---------- ladder drill ----------
+function renderLadder(p, rung) {
   let lang = store.get("lang", "js");
   if (!p.code[lang]) lang = "js";
   const pick = { time: null, space: null };
   let checked = false;
+  let result = null;
 
-  const root = h(`<article>
-    <div class="card">
-    <span class="card-tab ${p.difficulty}">${p.difficulty}</span>
-    <header class="problem-head">
-      <div>
-        <h1>${esc(p.title)}</h1>
-        <div class="meta"><span class="nvar">${nVar(p.n)}</span></div>
+  const root = h(`<div class="screen">
+    <section class="stage" aria-label="Function">
+      <div class="stage-inner">
+        <div class="title-row"><p class="title"><b>${esc(p.title)}</b> · ${esc(p.difficulty)} · <i>${esc(p.n)}</i></p>
+        <div class="seg lang-inline" role="group" aria-label="Language"><button type="button" data-lang="js">JS</button><button type="button" data-lang="python">Py</button></div></div>
+        <div class="code-slot"></div>
+        <div class="diag-slot" aria-live="polite"></div>
       </div>
-      <div class="segmented" role="group" aria-label="Language">
-        <button type="button" data-lang="js">JavaScript</button>
-        <button type="button" data-lang="python">Python</button>
-      </div>
-    </header>
-    <div class="score-slot"></div>
-    </div>
-    <section class="answer" aria-label="Your answer">
-      <div class="qrow"><div class="qlabel" id="q-time">Time<small>How the work grows</small></div><div class="choices" role="group" aria-labelledby="q-time" data-q="time"></div></div>
-      <div class="qrow"><div class="qlabel" id="q-space">Space<small>Extra memory, including output</small></div><div class="choices" role="group" aria-labelledby="q-space" data-q="space"></div></div>
-      <div class="actions">
-        <button class="btn primary" type="button" data-act="check" disabled>Check answer <span class="kbd">Enter</span></button>
-        <span class="hint">Pick one for time and one for space.</span>
-      </div>
-      <div class="verdict-slot" aria-live="polite"></div>
     </section>
-  </article>`);
+    <aside class="rail" aria-label="Your answer">
+      <div class="verdict-slot"></div>
+      <div class="group"><h2 id="q-time"><span>time</span><span>how the work grows</span></h2><div class="choices" role="group" aria-labelledby="q-time" data-q="time"></div></div>
+      <div class="group"><h2 id="q-space"><span>space</span><span>extra memory, output included</span></h2><div class="choices" role="group" aria-labelledby="q-space" data-q="space"></div></div>
+      <p class="graded"></p>
+      <button class="btn" type="button" data-act="check" disabled>Check <span class="kbd">enter</span></button>
+      <p class="hint">pick one time and one space class</p>
+    </aside>
+  </div>`);
 
-  const slot = $(".score-slot", root);
-  let score;
-  const drawScore = () => {
-    score = renderScore(p.code[lang], lang, { revealed: checked });
-    const hintEl = score.querySelector(".notes-hint");
-    if (hintEl) hintEl.dataset.note = parseAnnotated(p.code[lang]).lines[0].note;
-    slot.replaceChildren(score);
+  const stage = $(".stage", root);
+  const slot = $(".code-slot", root);
+  let codeEl;
+  const draw = () => {
+    codeEl = renderCode(p.code[lang], lang, checked ? (result.both ? "hit" : "miss") : null);
+    slot.replaceChildren(codeEl);
+    fit();
   };
-  drawScore();
+  const fit = () => fitCode(codeEl, stage);
+  fitters = [fit];
+  root._afterMount = () => { measureCh(); fit(); document.fonts && document.fonts.ready.then(() => { measureCh(); fit(); }); };
 
-  root.querySelectorAll("[data-lang]").forEach((b) => {
-    b.setAttribute("aria-pressed", b.dataset.lang === lang);
-    b.onclick = () => {
-      lang = b.dataset.lang;
-      store.set("lang", lang);
-      root.querySelectorAll("[data-lang]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.lang === lang));
-      drawScore();
-    };
+  const status = () => renderStatus({
+    path: "ladder",
+    rung: checked ? result.next : rung,
+    mark: checked ? { at: rung, kind: result.both ? "up" : "fail" } : null,
+    lang,
+    onLang: (l) => { lang = l; store.set("lang", l); draw(); status(); $(".lang-inline", root)?.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === l)); },
   });
+  status();
+  draw();
+  const inline = $(".lang-inline", root);
+  const syncInline = () => inline.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === lang));
+  inline.querySelectorAll("button").forEach((b) => { b.onclick = () => { lang = b.dataset.lang; store.set("lang", lang); draw(); status(); syncInline(); }; });
+  syncInline();
 
-  const checkBtn = $('[data-act="check"]', root);
+  const btn = $('[data-act="check"]', root);
+  const hint = $(".hint", root);
   for (const q of ["time", "space"]) {
     const box = $(`[data-q="${q}"]`, root);
-    for (const id of CHOICE_IDS) {
-      const b = h(`<button type="button" class="choice" aria-pressed="false" data-id="${id}" aria-label="${CLASSES.find((c) => c.id === id).label}">${cxHtml(id)}</button>`);
+    for (const c of CLASSES) {
+      const b = h(`<button type="button" class="choice" aria-pressed="false" data-id="${c.id}" aria-label="${esc(c.label)}">${choiceCurve(c.id)}<span class="full">${c.html}</span><span class="short">${c.html.replace(/^O\((.*)\)$/, "$1")}</span></button>`);
       b.onclick = () => {
         if (checked) return;
-        pick[q] = id;
+        pick[q] = c.id;
         box.querySelectorAll(".choice").forEach((x) => x.setAttribute("aria-pressed", x === b));
-        checkBtn.disabled = !(pick.time && pick.space);
-        $(".hint", root).textContent = pick.time && pick.space ? "" : pick.time ? "Now pick the space complexity." : pick.space ? "Now pick the time complexity." : "Pick one for time and one for space.";
+        btn.disabled = !(pick.time && pick.space);
+        hint.textContent = pick.time && pick.space ? "" : pick.time ? "now pick a space class" : pick.space ? "now pick a time class" : "pick one time and one space class";
       };
       box.append(b);
     }
@@ -310,9 +263,17 @@ function renderGuess(p) {
 
   function check() {
     if (checked || !(pick.time && pick.space)) return;
-    checked = true;
-    $(".answer", root).classList.add("checked");
     const ok = { time: pick.time === p.time, space: pick.space === p.space };
+    const both = ok.time && ok.space;
+    const top = rung === RUNGS - 1;
+    const next = both ? Math.min(rung + 1, RUNGS - 1) : 0;
+    result = { ok, both, next, cleared: both && top };
+    checked = true;
+    climb.rung = next;
+    climb.id = pickOnRung(next, p.id);
+    saveClimb();
+
+    root.classList.add("checked");
     for (const q of ["time", "space"]) {
       $(`[data-q="${q}"]`, root).querySelectorAll(".choice").forEach((b) => {
         b.disabled = true;
@@ -321,29 +282,67 @@ function renderGuess(p) {
         else if (b.dataset.id === pick[q]) b.classList.add("is-wrong");
       });
     }
-    revealScore(score);
-    const both = ok.time && ok.space;
-    const head = both ? "Both right." : ok.time ? "Time right, space wrong." : ok.space ? "Space right, time wrong." : "Not this time.";
-    const verdict = h(`<div class="verdict ${both ? "good" : "bad"}">
-      <h2>${both ? ICON.check : ICON.cross}${head}</h2>
-      <p>Time ${cx(p.time)}, space ${cx(p.space)}. ${nVar(p.summary)}</p>
+    if (!noMotion) stage.classList.add("revealing");
+    draw();
+
+    const line = (q) => ok[q]
+      ? `<p><span class="k ok">ok:</span> ${q} is ${cxHtml(p[q])}</p>`
+      : `<p><span class="k e">error:</span> ${q} is ${cxHtml(p[q])}, not ${cxHtml(pick[q])}</p>`;
+    const nextP = guessById.get(climb.id);
+    const help = result.cleared
+      ? `you cleared rung ${RUNGS}. Continue for another hard one, or open the <a href="#/change">change drill</a>.`
+      : both ? `up to rung ${next + 1}/${RUNGS}, <b>${esc(nextP.title)}</b>.`
+      : top ? `back to rung 1/${RUNGS}, <b>${esc(nextP.title)}</b>. Climb to ${RUNGS} to try a hard one again.`
+      : `back to rung 1/${RUNGS}, <b>${esc(nextP.title)}</b>.`;
+    const diag = h(`<div class="diag" style="--k:${codeEl.dataset.notes}">
+      ${line("time")}${line("space")}
+      <p class="sub"><span class="n">= note:</span> ${esc(p.summary)}</p>
+      <div class="plots">${comparePlot("time", p.time, ok.time ? null : pick.time)}${comparePlot("space", p.space, ok.space ? null : pick.space)}</div>
+      <p><span class="k h">help:</span> ${help}</p>
     </div>`);
-    $(".verdict-slot", root).replaceChildren(verdict);
-    const nxt = nextProblem("guess", p.id);
-    checkBtn.replaceWith(h(`<a class="btn primary" href="#/guess/${nxt.id}" data-act="next">Next problem ${ICON.next}</a>`));
-    $(".hint", root).replaceWith(h(`<button class="btn quiet" type="button" data-act="retry">${ICON.reset} Try again</button>`));
-    $('[data-act="retry"]', root).onclick = () => mount(renderGuess(p));
-    $('[data-act="next"]', root).focus({ preventScroll: true });
-    if (both) markSolved("guess", p.id);
+    $(".diag-slot", root).replaceChildren(diag);
+    fit();
+
+    const head = both ? (result.cleared ? "Cleared the top rung." : "Both right. Up one rung.") : ok.time ? "Space missed. Back to rung 1." : ok.space ? "Time missed. Back to rung 1." : "Missed. Back to rung 1.";
+    $(".verdict-slot", root).replaceChildren(h(`<p class="verdict ${both ? "hit" : "miss"}" role="status">${head}</p>`));
+    const g = (q) => ok[q] ? `${q} <b class="ok">${esc(label(p[q]))}</b>` : `${q} <b class="e">${esc(label(pick[q]))}</b> → <b class="ok">${esc(label(p[q]))}</b>`;
+    $(".graded", root).innerHTML = `${g("time")} · ${g("space")}<br>next: <b class="nx">${esc(nextP.title)}</b>, rung ${next + 1}/${RUNGS}`;
+    const cont = h(`<a class="btn" href="#/" data-act="continue">${both ? `Up to rung ${next + 1}` : "Climb from rung 1"} <span class="kbd">enter</span></a>`);
+    if (result.cleared) cont.innerHTML = `Another hard one <span class="kbd">enter</span>`;
+    cont.onclick = (e) => { e.preventDefault(); goLadder(); };
+    btn.replaceWith(cont);
+    hint.textContent = "";
+    status();
+    cont.focus({ preventScroll: true });
+    if (window.matchMedia("(max-width: 760px)").matches) stage.scrollTop = 0;
   }
-  checkBtn.onclick = check;
+  btn.onclick = check;
   root._onKey = (e) => {
-    if (e.key === "Enter" && !checked && pick.time && pick.space && !e.target.closest("a")) {
-      e.preventDefault();
-      check();
-    }
+    // Enter checks even while a choice has focus; other buttons and links keep their own Enter.
+    if (e.key !== "Enter" || (e.target.closest("a, button") && !e.target.closest(".choice"))) return;
+    e.preventDefault();
+    if (!checked) check(); else goLadder();
   };
+
+  // Deep link for screenshots and sharing a state: ?pick=n2,n2 answers on load.
+  const pre = params.get("pick");
+  if (pre) {
+    const [t, s] = pre.split(",");
+    root._afterMount = ((orig) => () => {
+      orig();
+      $(`[data-q="time"] [data-id="${t}"]`, root)?.click();
+      $(`[data-q="space"] [data-id="${s}"]`, root)?.click();
+      check();
+      fit();
+    })(root._afterMount);
+  }
   return root;
+}
+
+function goLadder() {
+  if (location.search) history.replaceState(null, "", location.pathname + "#/");
+  if (location.hash === "#/" || location.hash === "") route();
+  else location.hash = "#/";
 }
 
 // ---------- worker runner ----------
@@ -387,9 +386,9 @@ function summarise(result) {
   };
 }
 
-// ---------- growth chart ----------
+// ---------- growth chart (change drill) ----------
 function chart(mine, start) {
-  const W = 360, H = 190, P = { l: 44, r: 64, t: 10, b: 26 };
+  const W = 420, H = 190, P = { l: 44, r: 64, t: 10, b: 26 };
   const all = [...mine, ...(start || [])];
   if (!all.length) return "";
   const xs = all.map((s) => s.n);
@@ -400,7 +399,7 @@ function chart(mine, start) {
   const X = (n) => P.l + ((lx(n) - x0) / (x1 - x0 || 1)) * (W - P.l - P.r);
   const Y = (v) => H - P.b - ((lx(Math.max(1, v)) - y0) / (y1 - y0 || 1)) * (H - P.t - P.b);
   const fmt = (v) => (v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + "M" : v >= 1e3 ? (v / 1e3).toFixed(v >= 1e4 ? 0 : 1) + "k" : String(Math.round(v)));
-  const line = (pts, cls) => pts.length ? `<polyline class="${cls}" points="${pts.map((s) => `${X(s.n).toFixed(1)},${Y(s.ops).toFixed(1)}`).join(" ")}"/>` + pts.map((s) => `<circle class="${cls}-pt" cx="${X(s.n).toFixed(1)}" cy="${Y(s.ops).toFixed(1)}" r="2.6"/>`).join("") : "";
+  const line = (pts, cls) => pts.length ? `<polyline class="${cls}" points="${pts.map((s) => `${X(s.n).toFixed(1)},${Y(s.ops).toFixed(1)}`).join(" ")}"/>` + pts.map((s) => `<circle class="${cls}-pt" cx="${X(s.n).toFixed(1)}" cy="${Y(s.ops).toFixed(1)}" r="2.4"/>`).join("") : "";
   const uniqN = [...new Set(xs)].sort((a, b) => a - b);
   const yt = [Math.min(...ys), Math.sqrt(Math.min(...ys) * Math.max(...ys)), Math.max(...ys)];
   const endLabel = (pts, cls, text) => {
@@ -408,7 +407,7 @@ function chart(mine, start) {
     const p = pts[pts.length - 1];
     return `<text class="lbl ${cls}" x="${X(p.n) + 8}" y="${Y(p.ops) + 4}">${text}</text>`;
   };
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Operations against input size, log scale">
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Operations against input size, log scale">
     ${yt.map((v) => `<line class="grid" x1="${P.l}" x2="${W - P.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${P.l - 6}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`).join("")}
     <line class="axis" x1="${P.l}" x2="${W - P.r}" y1="${H - P.b}" y2="${H - P.b}"/>
     ${uniqN.map((n) => `<text x="${X(n)}" y="${H - P.b + 16}" text-anchor="middle">${fmt(n)}</text>`).join("")}
@@ -417,61 +416,52 @@ function chart(mine, start) {
   </svg>`;
 }
 
-// ---------- change mode ----------
+// ---------- change drill ----------
 function renderChange(p) {
   const draftKey = "draft:" + p.id;
-  const isSolved = () => !!solved.change[p.id];
-  const targetBits = ["time", "space"].map((k) => {
-    if (p.target[k]) return `<span class="target">${k === "time" ? "Time" : "Space"} <span class="from cancel">${cxHtml(p.from[k])}</span>${ICON.arrow}<span class="to">${cxHtml(p.target[k])}</span></span>`;
-    return "";
+  const targets = ["time", "space"].filter((k) => p.target[k]).map((k) =>
+    `<span><span class="k">${k}</span><span class="from">${cxHtml(p.from[k])}</span><span class="arrow">to</span>${cxHtml(p.target[k])}</span>`).join("");
+  const options = ["easy", "medium", "hard"].map((d) => {
+    const group = problems.change.filter((x) => x.difficulty === d);
+    return group.length ? `<optgroup label="${d}">${group.map((x) => `<option value="${x.id}"${x.id === p.id ? " selected" : ""}>${esc(x.title)}</option>`).join("")}</optgroup>` : "";
   }).join("");
 
-  const root = h(`<article>
-    <div class="card">
-      <span class="card-tab ${p.difficulty}">${p.difficulty}</span>
-      <header class="problem-head">
-        <div>
-          <h1>${esc(p.title)}</h1>
-          <div class="meta"><span class="nvar">${nVar(p.n)}</span></div>
-        </div>
-      </header>
-      <div class="task-block">
+  const root = h(`<div class="screen">
+    <section class="stage" aria-label="Rewrite">
+      <div class="stage-inner">
+        <p class="title"><b>${esc(p.title)}</b> · ${esc(p.difficulty)} · <i>${esc(p.n)}</i></p>
         <p class="task">${esc(p.task)}</p>
-        <div class="targets">${targetBits}</div>
-      </div>
-    </div>
-    <div class="workbench">
-      <div>
-        <div class="editor-wrap card">
-          <div class="editor-bar"><span>JavaScript · keep the name <code>${esc(p.fn)}</code></span><span>Now: ${cx(p.from.time)} time, ${cx(p.from.space)} space</span></div>
-          <div class="editor"></div>
-          <div class="editor-actions">
-            <button class="btn primary" type="button" data-act="run">${ICON.play} Check my code <span class="kbd">⌘↵</span></button>
-            <button class="btn quiet" type="button" data-act="reset">${ICON.reset} Reset</button>
-            <span class="spacer"></span>
-            <button class="btn quiet" type="button" data-act="ref">${ICON.eye} Show reference</button>
-          </div>
+        <div class="targets">${targets}</div>
+        <div class="editor">
+          <div class="editor-bar"><span>JavaScript · keep the name <code>${esc(p.fn)}</code></span><span>now ${esc(label(p.from.time))} time, ${esc(label(p.from.space))} space</span></div>
+          <div class="cm"></div>
         </div>
+        <div class="results" aria-live="polite">
+          <p class="empty">Check runs your function against ${p.tests.length} tests, then at ${p.sizes.length} input sizes from n = ${p.sizes[0].toLocaleString()} to ${p.sizes[p.sizes.length - 1].toLocaleString()}. Loop passes, calls and allocations are counted, and the growth curve gives the class.</p>
+        </div>
+        <div class="reference-slot"></div>
       </div>
-      <div class="results" aria-live="polite">
-        <section class="panel card">
-          <h3>Result</h3>
-          <div class="panel-body">
-            <p class="empty-state">Edit the function, then check it. Your code first runs against ${p.tests.length} test cases.</p>
-            <p class="empty-state">If they pass, it runs at ${p.sizes.length} input sizes, from <i>n</i> = ${p.sizes[0].toLocaleString()} to ${p.sizes[p.sizes.length - 1].toLocaleString()}. Loop passes, calls and allocations are counted, and the growth curve gives the estimate.</p>
-          </div>
-        </section>
+    </section>
+    <aside class="rail change-rail" aria-label="Change drill">
+      <div class="picker"><label for="change-pick">problem</label><select id="change-pick">${options}</select></div>
+      <div class="actions-col">
+        <button class="btn" type="button" data-act="run">Check my code <span class="kbd">⌘ enter</span></button>
+        <button class="btn quiet" type="button" data-act="reset">Reset</button>
+        <button class="btn quiet" type="button" data-act="ref">Reference</button>
       </div>
-    </div>
-    <section class="reference-slot"></section>
-  </article>`);
+    </aside>
+  </div>`);
 
-  const editorEl = $(".editor", root);
-  const cm = window.CodeMirror(editorEl, {
+  renderStatus({ path: "change" });
+  fitters = [];
+  $("#change-pick", root).onchange = (e) => { location.hash = `#/change/${e.target.value}`; };
+
+  const phone = window.matchMedia("(max-width: 760px)").matches;
+  const cm = window.CodeMirror($(".cm", root), {
     value: store.get(draftKey, p.start),
     mode: "javascript",
     lineNumbers: true,
-    lineWrapping: window.matchMedia("(max-width: 760px)").matches,
+    lineWrapping: true,
     indentUnit: 2,
     tabSize: 2,
     matchBrackets: true,
@@ -484,31 +474,26 @@ function renderChange(p) {
     },
   });
   cm.on("change", () => store.set(draftKey, cm.getValue()));
-  if (cm.getOption("lineWrapping")) {
-    // Hanging indent: wrapped parts start two columns past the line's own indent.
-    cm.on("renderLine", (c, line, elt) => {
-      const off = (window.CodeMirror.countColumn(line.text, null, c.getOption("tabSize")) + 2) * c.defaultCharWidth();
-      elt.style.textIndent = -off + "px";
-      elt.style.paddingLeft = 4 + off + "px";
-    });
-    cm.refresh();
-  }
-  root._afterMount = () => cm.refresh();
+  // Hanging indent: wrapped parts start two columns past the line's own indent.
+  cm.on("renderLine", (c, line, elt) => {
+    const off = (window.CodeMirror.countColumn(line.text, null, c.getOption("tabSize")) + 2) * c.defaultCharWidth();
+    elt.style.textIndent = -off + "px";
+    elt.style.paddingLeft = 4 + off + "px";
+  });
+  root._afterMount = () => { cm.refresh(); document.fonts && document.fonts.ready.then(() => cm.refresh()); };
 
-  $('[data-act="reset"]', root).onclick = () => {
-    cm.setValue(p.start);
-    cm.focus();
-  };
+  $('[data-act="reset"]', root).onclick = () => { cm.setValue(p.start); cm.focus(); };
   const showReference = () => {
     const slot = $(".reference-slot", root);
     if (slot.firstChild) { slot.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-    const sec = h(`<div class="reference card"><header class="problem-head"><div><h2>Reference solution</h2><p>${nVar(p.explanation)}</p></div></header></div>`);
-    const sc = renderScore(p.reference, "js", { revealed: false, hint: false });
-    sec.append(sc);
+    const sec = h(`<div class="reference"><h2>Reference solution</h2><p>${esc(p.explanation)}</p></div>`);
+    const code = renderCode(p.reference, "js", "hit");
+    code.style.setProperty("--fs", phone ? "12.5px" : "17px");
+    sec.append(code);
     slot.append(sec);
-    revealScore(sc);
-    $('[data-act="ref"]', root).textContent = "Reference shown below";
-    $('[data-act="ref"]', root).disabled = true;
+    const b = $('[data-act="ref"]', root);
+    b.disabled = true;
+    b.textContent = "Shown below";
     sec.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   $('[data-act="ref"]', root).onclick = showReference;
@@ -523,22 +508,21 @@ function renderChange(p) {
     runBtn.disabled = true;
     const total = p.sizes.length * (baselines.has(p.id) ? 1 : 2);
     let done = 0;
-    results.innerHTML = `<section class="panel card"><h3>Checking<span class="aside" data-status>Running tests…</span></h3><div class="panel-body"><div class="progress-bar"><span></span></div></div></section>`;
-    const bar = results.querySelector(".progress-bar span");
-    const status = results.querySelector("[data-status]");
+    results.innerHTML = `<div class="diag"><p><span class="k n">checking:</span> <span data-status>running tests</span></p><div class="progress"><span></span></div></div>`;
+    const bar = $(".progress span", results);
+    const st = $("[data-status]", results);
     const tick = (ev) => {
-      if (ev.type === "size") {
-        done++;
-        bar.style.width = Math.min(100, (done / total) * 100) + "%";
-        status.textContent = `Measuring at n = ${ev.n.toLocaleString()}`;
-      }
+      if (ev.type !== "size") return;
+      done++;
+      bar.style.width = Math.min(100, (done / total) * 100) + "%";
+      st.textContent = `measuring at n = ${ev.n.toLocaleString()}`;
     };
     const job = (code) => ({
       code, fnName: p.fn, refCode: stripMarkers(p.reference), tests: p.tests,
       genSrc: p.gen.toString(), sizes: p.sizes, compare: p.compare, budgetMs: 8000,
     });
     if (!baselines.has(p.id)) {
-      status.textContent = "Measuring the starting code…";
+      st.textContent = "measuring the starting code";
       baselines.set(p.id, summarise(await runInWorker(job(p.start), tick, 20000)));
     }
     const mine = summarise(await runInWorker(job(cm.getValue()), tick, 15000));
@@ -548,11 +532,6 @@ function renderChange(p) {
   }
   runBtn.onclick = run;
 
-  function row(state, what, val, sub = "") {
-    const icon = state === "pass" ? ICON.check : state === "fail" ? ICON.cross : ICON.dot;
-    return `<li class="check ${state}"><span class="ic">${icon}</span><span class="what">${what}</span><span class="val">${val}</span>${sub ? `<span class="sub">${sub}</span>` : ""}</li>`;
-  }
-
   function showResults(r, base) {
     const passed = r.tests.filter((t) => t.pass).length;
     const testsOk = r.tests.length > 0 && passed === r.tests.length;
@@ -560,16 +539,22 @@ function renderChange(p) {
     const wrongAt = r.sizes.find((s) => !s.correct);
     const measured = r.sizes.length >= 3;
     const correct = testsOk && !wrongAt && !r.error && !r.timedOut;
-    const checks = [];
+    const out = [];
+    const E = (t) => `<p><span class="k e">error:</span> ${t}</p>`;
+    const OK = (t) => `<p><span class="k ok">ok:</span> ${t}</p>`;
+    const N = (t) => `<p class="sub"><span class="n">= note:</span> ${t}</p>`;
+    const H = (t) => `<p class="sub"><span class="n">= help:</span> ${t}</p>`;
     if (compileErr) {
-      checks.push(row("fail", "Code runs", "", `<code>${esc(r.error.message)}</code>`));
+      out.push(E("the code does not compile"), N(`<code>${esc(r.error.message)}</code>`));
     } else {
-      checks.push(row(testsOk ? "pass" : "fail", "Tests", `${passed} / ${r.tests.length}`, testsOk ? "" : "Fix the failing cases below before the growth is measured."));
+      out.push(testsOk ? OK(`${passed} of ${r.tests.length} tests pass`) : E(`${r.tests.length - passed} of ${r.tests.length} tests fail`));
+      const fails = r.tests.filter((t) => !t.pass);
+      if (fails.length) out.push(`<ul class="tests">${fails.map((t) => `<li class="fail"><code>${esc(p.fn)}(${esc(t.input.slice(1, -1))})</code> expected <code>${esc(t.expected)}</code>, got <code class="got">${esc(t.got)}</code></li>`).join("")}</ul>`);
       if (testsOk) {
-        checks.push(row(wrongAt ? "fail" : r.error || r.timedOut ? "fail" : "pass", "Large inputs match the reference", "",
-          wrongAt ? `At n = ${wrongAt.n.toLocaleString()} you returned <code>${esc(wrongAt.got)}</code>, expected <code>${esc(wrongAt.expected)}</code>.` :
-          r.timedOut ? `Stopped after 15 s${r.lastN ? `; the last finished size was n = ${r.lastN.toLocaleString()}` : ""}. The code is too slow or never ends.` :
-          r.error ? esc(r.error.message) : ""));
+        if (wrongAt) out.push(E(`large inputs differ from the reference`), N(`at n = ${wrongAt.n.toLocaleString()} you returned <code>${esc(wrongAt.got)}</code>, expected <code>${esc(wrongAt.expected)}</code>`));
+        else if (r.timedOut) out.push(E("stopped after 15 s"), N(`${r.lastN ? `the last finished size was n = ${r.lastN.toLocaleString()}. ` : ""}The code is too slow or never ends.`));
+        else if (r.error) out.push(E(esc(r.error.message)));
+        else out.push(OK("large inputs match the reference"));
       }
     }
     const goals = { time: true, space: true };
@@ -577,55 +562,32 @@ function renderChange(p) {
       for (const k of ["time", "space"]) {
         const got = r[k];
         const target = p.target[k];
-        const label = k === "time" ? "Time" : "Space";
         if (target) {
           const ok = rank(got) <= rank(target);
           goals[k] = ok;
-          const sub = ok ? `Target ${cxHtml(target)} met.` : `Target is ${cxHtml(target)}. ${k === "time" ? "Look for a loop, or a call like includes or indexOf, that runs once per element." : "Look for arrays, strings or sets that grow with n, and for deep recursion."}`;
-          checks.push(row(ok ? "pass" : "fail", label, cxHtml(got), sub));
+          if (ok) out.push(OK(`${k} is ${cxHtml(got)}, target ${cxHtml(target)} met`));
+          else out.push(E(`${k} is ${cxHtml(got)}, target ${cxHtml(target)}`), H(k === "time" ? "look for a loop, or a call like includes or indexOf, that runs once per element" : "look for arrays, strings or sets that grow with n, and for deep recursion"));
         } else {
-          // No target for this dimension: report it, never fail on it.
           const worse = rank(got) > rank(p.from[k]);
-          checks.push(row("pending", label, cxHtml(got), worse ? `No target for ${k}. It was ${cxHtml(p.from[k])} before: you traded ${k} for speed, which is often the point.` : `No target for ${k}.`));
+          out.push(`<p><span class="k n">note:</span> ${k} is ${cxHtml(got)}, no target${worse ? `. It was ${cxHtml(p.from[k])}: you traded ${k} for speed, which is often the point` : ""}</p>`);
         }
       }
       if (r.wall && r.wall !== r.time && Math.abs(rank(r.wall) - rank(r.time)) >= 2) {
-        checks.push(row("pending", "Wall clock", cxHtml(r.wall), "Timing in a browser is noisy. The verdict uses counted operations, which are exact."));
+        out.push(`<p><span class="k n">note:</span> wall clock looks like ${cxHtml(r.wall)}. Browser timing is noisy; the verdict uses counted operations.</p>`);
       }
-    } else if (testsOk && r.timedOut) {
-      goals.time = false;
-    }
+    } else if (testsOk && r.timedOut) goals.time = false;
     const success = correct && measured && goals.time && goals.space;
-    if (success && !isSolved()) markSolved("change", p.id);
-
-    const headline = compileErr ? "The code does not compile." : !testsOk ? "Some tests fail." : !correct ? "Not correct on large inputs." : success ? "Target met." : "Correct, but not fast enough yet.";
+    out.push(success ? `<p><span class="k h">help:</span> target met. The reference is below. Pick another problem, or go back to the <a href="#/">ladder</a>.</p>` : "");
     const sizes = r.sizes;
-    const failingTests = r.tests.filter((t) => !t.pass);
-    const passingTests = r.tests.filter((t) => t.pass);
-    const testItems = [...failingTests, ...passingTests].map((t) => `<li class="${t.pass ? "pass" : "fail"}">${t.pass ? ICON.check : ICON.cross}<span class="detail"><code>${esc(p.fn)}(${esc(t.input.slice(1, -1))})</code>${t.pass ? ` → <code>${esc(t.got)}</code>` : `<br>expected <code>${esc(t.expected)}</code>, got <code>${esc(t.got)}</code>`}</span></li>`).join("");
-
-    results.innerHTML = `
-      <section class="panel card">
-        <h3>Result</h3>
-        <div class="panel-body">
-          <div class="verdict ${success ? "good" : "bad"}"><h2>${success ? ICON.check : ICON.cross}${headline}</h2></div>
-          <ul class="checks">${checks.join("")}</ul>
-        </div>
-      </section>
-      ${sizes.length ? `<section class="panel card">
-        <h3>Growth<span class="aside">operations, log scale</span></h3>
-        <div class="panel-body">
-          ${chart(sizes, base && base.sizes)}
-          <div class="legend"><span><span class="sw"></span>your code</span>${base && base.sizes.length ? `<span><span class="sw dash"></span><span>starting code, ${cxHtml(p.from.time)}</span></span>` : ""}</div>
-          <table class="growth-table" style="margin-top:10px">
-            <thead><tr><th><i>n</i></th><th>ops</th><th>allocs</th><th>depth</th><th>ms</th></tr></thead>
-            <tbody>${sizes.map((s) => `<tr class="${s.correct ? "" : "bad"}"><td>${s.n.toLocaleString()}</td><td>${s.ops.toLocaleString()}</td><td>${s.allocs.toLocaleString()}</td><td>${s.maxDepth}</td><td>${s.ms < 0.1 ? "<0.1" : s.ms.toFixed(1)}</td></tr>`).join("")}</tbody>
-          </table>
-        </div>
-      </section>` : ""}
-      ${r.tests.length ? `<section class="panel card"><h3>Tests<span class="aside">${passed} of ${r.tests.length} pass</span></h3><div class="panel-body"><ul class="tests">${testItems}</ul></div></section>` : ""}
-    `;
+    results.innerHTML = `<div class="diag">${out.join("")}
+      ${sizes.length ? `<div class="growth">${chart(sizes, base && base.sizes)}
+        <table class="growth-table"><thead><tr><th>n</th><th>ops</th><th>allocs</th><th>depth</th><th>ms</th></tr></thead>
+        <tbody>${sizes.map((s) => `<tr class="${s.correct ? "" : "bad"}"><td>${s.n.toLocaleString()}</td><td>${s.ops.toLocaleString()}</td><td>${s.allocs.toLocaleString()}</td><td>${s.maxDepth}</td><td>${s.ms < 0.1 ? "<0.1" : s.ms.toFixed(1)}</td></tr>`).join("")}</tbody></table>
+        <p class="sub"><span class="n">= note:</span> solid line is your code, dashed is the starting code, ${esc(label(p.from.time))}. Log scale.</p>
+      </div>` : ""}
+    </div>`;
     if (success) showReference();
+    else results.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
   root._onKey = () => {};
@@ -635,29 +597,34 @@ function renderChange(p) {
 // ---------- routing ----------
 let current = null;
 function mount(node) {
-  const main = $("#main");
-  main.replaceChildren(node);
+  $("#main").replaceChildren(node);
   current = node;
   node._afterMount && node._afterMount();
 }
 
 function route() {
-  const [, mode, id] = (location.hash.replace(/^#\/?/, "#/").match(/^#\/(guess|change)?\/?([\w-]*)/) || []);
-  if (!mode) {
-    mount(renderWelcome());
-    document.title = "Complexity Trainer";
+  const m = location.hash.match(/^#\/(guess|change)?\/?([\w-]*)/) || [];
+  const [, mode, id] = m;
+  if (mode === "change") {
+    let p = problems.change.find((x) => x.id === id);
+    if (!p) {
+      p = problems.change[0];
+      history.replaceState(null, "", location.pathname + location.search + `#/change/${p.id}`);
+    }
+    mount(renderChange(p));
+    document.title = `${p.title} · change drill · Complexity Trainer`;
     return;
   }
-  const list = problems[mode];
-  let p = list.find((x) => x.id === id);
-  if (!p) {
-    p = list.find((x) => !solved[mode][x.id]) || list[0];
-    history.replaceState(null, "", `#/${mode}/${p.id}`);
+  if (mode === "guess" && guessById.has(id)) {
+    climb.rung = rungOf(id);
+    climb.id = id;
+    climb.last[climb.rung] = id;
+    saveClimb();
   }
-  renderRail(mode, p.id);
-  mount(mode === "guess" ? renderGuess(p) : renderChange(p));
-  document.title = `${p.title} · Complexity Trainer`;
-  window.scrollTo({ top: 0 });
+  if (!guessById.has(climb.id) || rungOf(climb.id) !== climb.rung) climb.id = pickOnRung(climb.rung);
+  const p = guessById.get(climb.id);
+  mount(renderLadder(p, climb.rung));
+  document.title = `${p.title} · rung ${climb.rung + 1}/${RUNGS} · Complexity Trainer`;
 }
 
 document.addEventListener("keydown", (e) => {
@@ -668,5 +635,5 @@ document.addEventListener("keydown", (e) => {
 window.addEventListener("hashchange", route);
 
 loadProblems().then(route).catch((err) => {
-  $("#main").innerHTML = `<div class="verdict bad"><h2>Problems failed to load.</h2><p>${esc(err.message)}. Serve this folder over HTTP (see README) instead of opening the file directly.</p></div>`;
+  $("#main").innerHTML = `<div class="stage"><div class="diag"><p><span class="k e">error:</span> problems failed to load: ${esc(err.message)}</p><p class="sub"><span class="n">= help:</span> serve this folder over HTTP (see README) instead of opening the file directly.</p></div></div>`;
 });

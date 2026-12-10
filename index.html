@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Complexity Trainer</title>
-  <meta name="description" content="Practise reading Big-O time and space complexity from code.">
+  <meta name="description" content="Read a function, name its time and space complexity, and climb back up after a miss.">
+  <meta name="theme-color" content="#0b0c0f">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="vendor/codemirror/codemirror.min.css">
   <link rel="stylesheet" href="styles.css">
   <script src="vendor/codemirror/codemirror.min.js"></script>
@@ -19,28 +19,16 @@
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <div class="shell">
-    <aside class="rail" aria-label="Problems">
-      <div class="rail-head">
-        <a class="brand" href="#/">
-          <svg class="brand-mark" viewBox="0 0 30 22" aria-hidden="true"><rect x="1" y="1" width="28" height="20" rx="2" fill="#fbfcfe"/><path d="M1 6.5h28" stroke="#e0473f" stroke-width="1.6"/><path d="M4 11.5h22M4 16h22" stroke="#9cbbe0" stroke-width="1"/><path d="M8 9.5c-1.6 0-2 .8-2 2.2v3.6c0 1.4.4 2.2 2 2.2" fill="none" stroke="#7a3fd1" stroke-width="1.6" stroke-linecap="round"/></svg>
-          <span>Complexity Trainer</span>
-        </a>
-        <nav class="modes" aria-label="Mode">
-          <a class="mode" data-mode="guess" href="#/guess">Guess</a>
-          <a class="mode" data-mode="change" href="#/change">Change</a>
-        </nav>
-      </div>
-      <label class="rail-picker">
-        <span class="visually-hidden">Problem</span>
-        <select id="problem-select"></select>
-      </label>
-      <div class="rail-list" id="problem-list"></div>
-      <p class="rail-foot" id="progress-line"></p>
-    </aside>
-    <main class="main" id="main" tabindex="-1">
-      <div class="loading" aria-live="polite">Loading problems…</div>
-    </main>
-  </div>
+  <header class="status">
+    <a class="brand" href="#/"><b>complexity</b> <span>trainer</span></a>
+    <nav class="paths" aria-label="Drills">
+      <a href="#/" data-path="ladder">ladder</a>
+      <a href="#/change" data-path="change">change drill</a>
+    </nav>
+    <div class="status-end" id="status-end"></div>
+  </header>
+  <main id="main" tabindex="-1">
+    <p class="loading" aria-live="polite">loading problems…</p>
+  </main>
 </body>
 </html>

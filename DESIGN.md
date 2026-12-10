@@ -1,343 +1,295 @@
 ---
 name: Complexity Trainer
-description: Big-O practice on ruled index cards, graded in place in violet pen.
+description: One function at display size on near-black, checked like code with compiler-style carets.
 colors:
-  desk: "oklch(92.5% 0.018 250)"
-  card: "oklch(99.4% 0.003 250)"
-  card-back: "oklch(96.6% 0.01 250)"
-  ink: "oklch(22% 0.03 258)"
-  ink-2: "oklch(40% 0.03 258)"
-  ink-3: "oklch(51% 0.025 258)"
-  rule: "oklch(86% 0.045 240)"
-  rule-soft: "oklch(91% 0.03 240)"
-  edge: "oklch(84% 0.02 252)"
-  header-rule: "oklch(62% 0.19 22)"
-  box: "oklch(39% 0.135 256)"
-  box-deep: "oklch(33% 0.12 257)"
-  box-hover: "oklch(46% 0.13 256)"
-  box-ink: "oklch(97% 0.01 250)"
-  box-ink-2: "oklch(84% 0.045 252)"
-  primary: "oklch(43% 0.15 256)"
-  primary-ink: "oklch(98.5% 0.005 250)"
-  pen: "oklch(47% 0.2 302)"
-  pen-wash: "oklch(95% 0.03 302)"
-  highlighter: "oklch(92% 0.16 100)"
-  highlighter-edge: "oklch(80% 0.15 95)"
-  highlighter-ink: "oklch(25% 0.04 90)"
-  good: "oklch(48% 0.13 152)"
-  good-wash: "oklch(94.5% 0.05 152)"
-  bad: "oklch(54% 0.2 25)"
-  bad-wash: "oklch(95% 0.03 25)"
-  tab-easy: "oklch(87% 0.1 165)"
-  tab-medium: "oklch(84% 0.1 62)"
-  tab-hard: "oklch(84% 0.1 2)"
-  tab-ink: "oklch(26% 0.04 258)"
+  ground: "oklch(15% 0.006 260)"
+  raise: "oklch(19% 0.008 260)"
+  raise-2: "oklch(23% 0.01 260)"
+  ink: "oklch(96% 0.004 250)"
+  dim: "oklch(74% 0.01 260)"
+  quiet: "oklch(64% 0.01 260)"
+  rule: "oklch(31% 0.01 260)"
+  rule-strong: "oklch(42% 0.01 260)"
+  kw: "oklch(68% 0.012 260)"
+  str: "oklch(84% 0.03 90)"
+  err: "oklch(70% 0.18 27)"
+  err-tint: "oklch(70% 0.18 27 / 0.12)"
+  note: "oklch(77% 0.11 255)"
+  help: "oklch(80% 0.14 155)"
+  help-tint: "oklch(80% 0.14 155 / 0.12)"
 typography:
-  display:
-    fontFamily: "Archivo, system-ui, sans-serif"
-    fontSize: "40px"
-    fontWeight: 700
-    lineHeight: 1.06
-    letterSpacing: "-0.02em"
-    fontVariation: "'wdth' 84"
-  headline:
-    fontFamily: "Archivo, system-ui, sans-serif"
-    fontSize: "30px"
-    fontWeight: 700
-    lineHeight: 1.1
-    letterSpacing: "-0.015em"
-    fontVariation: "'wdth' 86"
-  title:
-    fontFamily: "Archivo, system-ui, sans-serif"
-    fontSize: "22px"
-    fontWeight: 700
-    lineHeight: 1.15
-    fontVariation: "'wdth' 88"
-  panel-title:
-    fontFamily: "Archivo, system-ui, sans-serif"
-    fontSize: "15px"
-    fontWeight: 700
-    lineHeight: 1.3
-    fontVariation: "'wdth' 88"
-  body-lg:
-    fontFamily: "Archivo, system-ui, sans-serif"
+  code-display:
+    fontFamily: "Geist Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
+    fontSize: "28px"
+    fontWeight: 400
+    lineHeight: 1.7
+  code-editor:
+    fontFamily: "Geist Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
     fontSize: "17px"
-    fontWeight: 500
-    lineHeight: "28px"
+    fontWeight: 400
+    lineHeight: 1.65
   body:
-    fontFamily: "Archivo, system-ui, sans-serif"
+    fontFamily: "Geist Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
     fontSize: "15px"
     fontWeight: 400
-    lineHeight: 1.5
-  label:
-    fontFamily: "Archivo, system-ui, sans-serif"
-    fontSize: "12px"
-    fontWeight: 700
-    lineHeight: 1.3
-    letterSpacing: "0.05em"
-    fontVariation: "'wdth' 80"
-  annotation:
-    fontFamily: "Archivo, system-ui, sans-serif"
-    fontSize: "14.5px"
+    lineHeight: 1.55
+  diagnostic:
+    fontFamily: "Geist Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.7
+  caret-note:
+    fontFamily: "Geist Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
+    fontSize: "clamp(12px, 0.52em, 15px)"
     fontWeight: 500
-    lineHeight: "28px"
-  code:
-    fontFamily: "JetBrains Mono, ui-monospace, SF Mono, Menlo, monospace"
+    lineHeight: 1.45
+  title:
+    fontFamily: "Geist Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
     fontSize: "14px"
     fontWeight: 400
-    lineHeight: "28px"
-    fontFeature: "'liga' 0, 'calt' 0"
+    lineHeight: 1.55
+  label:
+    fontFamily: "Geist Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: 1.2
+  micro:
+    fontFamily: "Geist Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: 1.55
 rounded:
-  hairline: "2px"
-  card: "4px"
-  tab: "6px"
+  hair: "1px"
+  sm: "4px"
 spacing:
-  xs: "6px"
-  sm: "12px"
+  xs: "4px"
+  sm: "8px"
   md: "16px"
-  lg: "24px"
-  pitch: "28px"
+  lg: "32px"
   xl: "40px"
 components:
   button-primary:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.primary-ink}"
-    rounded: "{rounded.card}"
-    padding: "0 16px"
-    height: "40px"
-  button-default:
-    backgroundColor: "{colors.card}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.card}"
-    padding: "0 16px"
-    height: "40px"
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.ground}"
+    typography: "{typography.body}"
+    rounded: "{rounded.sm}"
+    padding: "13px 16px"
+  button-primary-disabled:
+    backgroundColor: "{colors.raise-2}"
+    textColor: "{colors.quiet}"
+    rounded: "{rounded.sm}"
+    padding: "13px 16px"
   button-quiet:
     backgroundColor: "transparent"
-    textColor: "{colors.ink-2}"
-    rounded: "{rounded.card}"
-    padding: "0 16px"
-    height: "40px"
-  choice:
-    backgroundColor: "{colors.card}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.card}"
-    padding: "0 12px"
-    height: "38px"
-  choice-selected:
-    backgroundColor: "{colors.highlighter}"
-    textColor: "{colors.highlighter-ink}"
-  choice-correct:
-    backgroundColor: "{colors.good-wash}"
-    textColor: "{colors.good}"
-  choice-wrong:
-    backgroundColor: "{colors.bad-wash}"
-    textColor: "{colors.bad}"
-  card:
-    backgroundColor: "{colors.card}"
-    rounded: "{rounded.card}"
-  card-tab-easy:
-    backgroundColor: "{colors.tab-easy}"
-    textColor: "{colors.tab-ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.sm}"
+    padding: "13px 16px"
+  choice:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
     typography: "{typography.label}"
-    height: "22px"
-    padding: "0 14px"
-  card-tab-medium:
-    backgroundColor: "{colors.tab-medium}"
-    textColor: "{colors.tab-ink}"
-  card-tab-hard:
-    backgroundColor: "{colors.tab-hard}"
-    textColor: "{colors.tab-ink}"
-  rail-item:
-    backgroundColor: "{colors.box}"
-    textColor: "{colors.box-ink}"
-    padding: "6px 8px"
-  rail-item-current:
-    backgroundColor: "{colors.highlighter}"
-    textColor: "{colors.highlighter-ink}"
-    rounded: "{rounded.hairline}"
-  mode-tab-current:
-    backgroundColor: "{colors.box-ink}"
-    textColor: "{colors.box-deep}"
-    rounded: "{rounded.card}"
+    rounded: "{rounded.sm}"
+    padding: "7px 8px 6px"
+    height: "52px"
+  choice-hover:
+    backgroundColor: "{colors.raise}"
+  choice-selected:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.ground}"
+  choice-correct:
+    backgroundColor: "{colors.help-tint}"
+    textColor: "{colors.help}"
+  choice-wrong:
+    backgroundColor: "{colors.err-tint}"
+    textColor: "{colors.err}"
+  path-link:
+    backgroundColor: "transparent"
+    textColor: "{colors.dim}"
+    rounded: "{rounded.sm}"
+    padding: "5px 10px"
+  path-link-current:
+    backgroundColor: "{colors.raise-2}"
+    textColor: "{colors.ink}"
+  select:
+    backgroundColor: "{colors.raise}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    padding: "10px 34px 10px 12px"
+  status-line:
+    backgroundColor: "{colors.ground}"
+    textColor: "{colors.dim}"
+    height: "52px"
+    padding: "0 32px"
 ---
 
 # Design System: Complexity Trainer
 
 ## Overview
 
-**Creative North Star: "The Leitner Box"**
+**Creative North Star: "The Compiler's Margin"**
 
-Practice is a deck of flashcards. Each problem is one white index card with pale-blue rules and one red header rule. The cards stand in a cobalt card box, which is the left rail. Code is written on the rules. The answer is graded onto the same card in violet pen.
+One function owns the screen, set at display size on a near-black ground. The answer is checked the way a compiler checks code. A miss prints carets straight under the costly characters, at code size, with the reason on the next line. A summary follows in compiler grammar: `error:`, `ok:`, `= note:`, `help:`. Nothing explains the code from a panel beside it. The explanation sits in the code.
 
-The system is light and dense, like a desk under good light. The card is the only raised object. Everything else is flat: the desk, the rail, the answer controls. Colour carries meaning, not decoration. Each ink has one job, and no ink does two.
+The system is text-first and dense, a screen of characters. White ink is the only interface colour. Grey carries hierarchy. Red, blue and green appear only when the code is diagnosed or an answer is graded. Every surface is flat: hairline 1px borders, a 4px corner, no shadow. The terminal feel is the look only. There is no window chrome, no prompt, no scanline and no glow.
 
-Nothing disappears on this desk. A wrong pick or a replaced cost stays visible under a drawn red-pen stroke. The world rejects two category defaults: the dark IDE clone with a neon accent, and the cream editorial page.
+The world refuses the category default for coding drills: a problem panel beside a small editor, tabs, and a verdict toast.
 
 **Key Characteristics:**
-- White ruled cards on a pale blue-grey desk, held by a cobalt rail.
-- One 28px ruled pitch for code, notes, task text and brackets.
-- One red rule under every card head.
-- Violet pen for annotations, highlighter yellow for the current selection, green and red for grading.
-- Divider-tab stock (mint, apricot, pink) for difficulty.
-- Archivo with its narrow widths for headings and labels. JetBrains Mono for code.
+- One face, Geist Mono, at every size, ligatures off.
+- Code is fitted to the stage width, up to 30px, and wraps with a hanging indent below a floor.
+- Carets are made from the line's own characters, so they wrap exactly with the line.
+- Diagnostic colours have one job each: red for error, blue for note, green for help and correct.
+- Selection is inversion: ink ground, ground text.
+- Growth curves are thin monochrome strokes inside every complexity choice.
 
 ## Colors
 
-The palette is stationery: card stock, blue rules, a cobalt box, and four inks with fixed jobs. All values are OKLCH and live as custom properties on `:root`. Dark mode redefines every token under `prefers-color-scheme: dark`. The dark desk is near-black navy, the card is dark slate, and each ink lightens to keep its role.
+A monochrome blue-grey scale on near-black, with three diagnostic hues held in reserve.
 
 ### Primary
-- **Card-Box Cobalt** (`box`): the rail background. Its deeper step (`box-deep`) is the mode-switch well and the rail footer line. Its lighter step (`box-hover`) is the rail hover state.
-- **Cobalt Ink** (`primary`): the primary button, the focus ring, the editor cursor, the "yours" growth line, the progress bar and the deck "start" link. It is a little lighter and more saturated than the box so a button reads against the desk.
-
-### Secondary
-- **Teacher's Violet** (`pen`): every annotation. Line notes, loop brackets, bracket multipliers, the target cost in Change mode, the matching bracket in the editor, and sample notes on the welcome cards. Its wash (`pen-wash`) marks the hovered row across gutter, code and note.
-- **Highlighter Yellow** (`highlighter`): the current selection only. The selected answer chip, the current rail item, the mobile problem select, text selection and editor selection.
-
-### Tertiary
-- **Grading Green** (`good`, `good-wash`): a right answer, a passed check, a passed test, a met target.
-- **Red Pen** (`bad`, `bad-wash`): a wrong answer, a failed check, the cancel stroke.
-- **Divider-Tab Stock** (`tab-easy` mint, `tab-medium` apricot, `tab-hard` pink, with `tab-ink`): difficulty tabs on cards and on rail groups. Mint also fills the solved tick in the rail.
+- **Terminal Ink** (`ink`): all primary text, the primary button fill, the selected choice fill, the current ladder segment, the true curve in a comparison plot, the text cursor and the focus ring. It is the only interface colour.
 
 ### Neutral
-- **Desk** (`desk`): the page behind the cards.
-- **Card Stock** (`card`): the card face, buttons, chips. **Card Back** (`card-back`) is the second card in the stack and the segmented-control well.
-- **Ink ramp** (`ink`, `ink-2`, `ink-3`): body text, secondary text, line numbers and hints.
-- **Blue Rule** (`rule`, `rule-soft`): the ruled lines, list dividers, chart grid, progress track.
-- **Edge** (`edge`): control borders.
-- **Header Rule** (`header-rule`): the one red line under each card head.
+- **Near-Black Ground** (`ground`): the page, the phone bottom sheet, the editor body, and the text colour on ink fills.
+- **Raise** (`raise`): hover fill for choices and path links, and the select fill.
+- **Raise Two** (`raise-2`): the current path link, the pressed language segment, and the disabled primary button.
+- **Dim Grey** (`dim`): secondary text: the status line, problem titles, field labels, `= note:` body text, context caret notes, plot captions.
+- **Quiet Grey** (`quiet`): line numbers, comments, hints, done ladder segments, choice curves at rest, the dashed starting curve.
+- **Keyword Grey** (`kw`): keywords, builtins and atoms. Syntax is shown by lightness, not by hue.
+- **Hairline** (`rule`) and **Hairline Strong** (`rule-strong`): every 1px border and divider; the strong step is the hover border, scrollbar thumb and chart axis.
+- **String Parchment** (`str`): string literals only. Its chroma (0.03) is low enough to read as warm grey.
+
+### Diagnostic
+- **Error Red** (`err`): `error:` keys, cost carets and notes on a miss, the wrong choice, the picked curve in a comparison plot, the failed ladder segment, failing test output, the struck starting cost in the change drill. `err-tint` (12% alpha) fills the wrong choice.
+- **Note Blue** (`note`): `note:` and `= note:` keys, cost carets and notes on a right answer, context carets on a miss.
+- **Help Green** (`help`): `ok:` and `help:` keys, the correct choice, the climbed ladder segment, the "hit" verdict. `help-tint` (12% alpha) fills the correct choice.
 
 ### Named Rules
-**The One Highlighter Rule.** Highlighter yellow marks the current selection and nothing else. A status, a warning or an emphasis never uses it.
+**The One Ink Rule.** The interface has one colour, white ink. An active or selected control inverts to ink fill with ground text. It never takes a hue.
 
-**The Violet Pen Rule.** Violet is the marking pen. It writes annotations on the card and never paints UI chrome. Blue cannot do this job, because blue is the cobalt primary.
+**The Diagnostics-Only Rule.** Red, blue and green appear only in diagnostics and grading: carets, caret notes, the summary block, graded choices, ladder results, test results and growth tables. A colour that is not reporting on code is a defect.
 
-**The Grading Ink Rule.** Green and red mean right and wrong. They never decorate, and difficulty never uses them.
+**The Grey Syntax Rule.** Keywords dim to grey; identifiers, operators and numbers stay ink. Strings take the one low-chroma warm tint. The code never competes with the diagnostic hues.
 
 ## Typography
 
-**Display Font:** Archivo (with system-ui, sans-serif)
-**Body Font:** Archivo (with system-ui, sans-serif)
-**Label/Mono Font:** JetBrains Mono (with ui-monospace, SF Mono, Menlo, monospace)
+**Display Font:** Geist Mono (with ui-monospace, SFMono-Regular, Menlo, monospace)
+**Body Font:** Geist Mono
+**Label/Mono Font:** Geist Mono
 
-**Character:** Archivo is a variable grotesque with a width axis. Headings set it narrow (80% to 88%) so titles sit compact on the card. Labels set it narrowest. JetBrains Mono writes the code, with ligatures off so each operator reads as typed.
+**Character:** One self-hosted variable mono face (weights 100 to 900) does everything. Hierarchy comes from size, weight and grey step, never from a second family.
 
 ### Hierarchy
-- **Display** (700, 40px, 1.06, width 84%): the welcome headline only. 31px on phones.
-- **Headline** (700, 30px, 1.1, width 86%): the problem title on the red rule. 25px on phones.
-- **Title** (700, 22px to 26px, width 86% to 88%): reference card heads and welcome deck card heads. The verdict head is 19px at width 90%.
-- **Panel title** (700, 15px, width 88%): heads of result panels and the answer row labels.
-- **Body large** (500, 17px, 28px line): the Change task text, set on the ruled pitch. Max 70ch.
-- **Body** (400, 15px, 1.5): default text. Verdict and reference prose run 15px to 15.5px at 1.55, max 72ch.
-- **Label** (700, 12px, 0.05em, uppercase, width 80%): divider-tab text on cards and rail groups, and the Time/Space label before a target.
-- **Annotation** (italic 500, 14.5px, 28px line): violet line notes. Bracket multipliers are italic 600 at 15px.
-- **Code** (400, 14px, 28px line, ligatures off): code on the card and in the editor. Line numbers are 12px in `ink-3`, tabular.
+- **Code Display** (400, fitted 12px to 30px, default 28px, line-height 1.7): the problem function in the ladder drill. Line numbers sit at 0.82em in a 3ch gutter.
+- **Code Editor** (400, 17px, 13px on a phone, line-height 1.65): the change drill editor.
+- **Body / Diagnostic** (400, 15px, 12px on a phone, line-height 1.7 in diagnostics): the summary block, the task text, targets. Diagnostic keys are 700. Measure stops at 72ch; prose blocks at 64ch.
+- **Caret Note** (500, clamp(12px, 0.52em, 15px), line-height 1.45): the reason printed under a caret row. It scales with the code. A loop multiplier (`×n`) leads it in ink at 700.
+- **Title** (400, 14px, 12px on a phone): the problem line, in dim with the name in ink at 600. Parts are separated by a middle dot.
+- **Label** (400, 13px): status line, choice labels, verdict detail.
+- **Micro** (400, 12px; 11px for chart text): field labels, plot captions, key hints, editor bar, growth table.
+- **Verdict** (700, 15px): "Missed. Back to rung 1." in red or the hit line in green.
 
 ### Named Rules
-**The Italic Variable Rule.** Complexity classes set the variable in italic (O(*n* log *n*)). Superscripts sit at 0.68em so they never break the line pitch.
+**The One Face Rule.** Geist Mono at every size, `font-variant-ligatures: none`. A second family breaks the screen of characters.
+
+**The Fitted Code Rule.** The function is as large as the stage width allows: capped at 30px (17px on a phone), and also capped so all rows fit the stage height. The floor is 12px on a phone and up to 20px on a desktop. Below the floor the code wraps, it never scrolls sideways. The size stays the same before and after an answer; a long diagnostic scrolls the stage.
+
+**The Hanging Indent Rule.** A wrapped code line hangs at its own indent plus 2ch. A wrapped diagnostic line hangs past its key: 8ch (7ch on a phone), and `= note:` / `= help:` sub-lines start at 10ch. Wrapped text always lines up on a character column.
 
 ## Layout
 
-The shell is a two-column grid. A 264px sticky rail holds brand, the Guess/Change mode switch and the problem list. The main column has 40px padding and a 1200px max width.
+The desktop screen is a grid of two columns under a status line. The stage is fluid (`minmax(0, 1fr)`); the rail is fixed at 344px. The direction asked for a 320px rail; the build settled at 344px. The status line is 52px tall with a 1px hairline under it.
 
-The card is the unit of layout. Code renders on a grid of four columns: bracket gutter, line numbers (2.6em), code (max-content) and notes (min 20ch). Every row is one 28px pitch. The Change workbench puts the editor card (1.15fr) beside a column of result cards (0.85fr, min 300px), 24px apart.
-
-The answer area sits under the card, 28px down. Each answer row has a 112px label column, and actions and verdict align to that column at 126px.
-
-Spacing steps are 6px (chip gaps), 12px, 16px, 24px (card inner padding), 28px (the pitch and section gaps) and 40px (page padding).
-
-Breakpoints:
-- At 1060px the workbench stacks into one column.
-- At 760px the rail becomes a top bar with a highlighter-yellow select. Notes wrap under their code line. The Check button bar docks to the bottom of the screen. Card padding drops to 16px.
-
-### Named Rules
-**The Ruled Pitch Rule.** Every code line, note, bracket and task line snaps to the 28px pitch, with a 1px blue rule at the bottom of each row. New card content that holds lines sits on the same rules.
+- **Stage:** padding 40px 48px 56px 40px. Its content centres vertically when short and scrolls when long.
+- **Rail:** padding 36px 32px 32px 0, gap 22px, content centred vertically.
+- **Spacing rhythm:** 4px between chips and path links, 8px inside groups, 16px between grouped blocks, 22px to 32px between rail groups and diagnostic sections, 40px at the stage edge. Inline offsets inside code and diagnostics are in `ch`, not pixels.
+- **Laptop heights** (below 760px tall): the stage and rail lose top padding and choices drop to 46px.
+- **Phone** (760px wide and below): the status line drops to 46px with 16px gutters. The stage takes the rest of the screen above a bottom sheet. The sheet is the rail, fixed on screen, with a 1px top hairline, ground fill and safe-area padding. Choices go to a 5-column grid with short labels (`n log n`, not `O(n log n)`). After a check, the choice groups hide and the sheet holds the verdict, the graded line and one full-width button. The language switch moves from the status line to the title row.
+- **Narrow phone** (380px and below): the "ladder" path link hides.
 
 ## Elevation & Depth
 
-Depth is a hybrid. The card is the only lifted object. It carries one soft, cobalt-tinted shadow. The first card on a page has a second card behind it, offset 7px down and right and turned 0.5deg, so the problem reads as the top card of a stack. Controls are flat with a 1px contact shadow at most.
-
-### Shadow Vocabulary
-- **Card lift** (`box-shadow: 0 1px 1px oklch(30% 0.05 258 / 0.08), 0 12px 28px -14px oklch(30% 0.08 258 / 0.32)`): every card and the stacked card behind it.
-- **Contact** (`box-shadow: 0 1px 2px oklch(30% 0.05 258 / 0.18)`): the pressed segment and the current mode tab.
-- **Docked bar** (`box-shadow: 0 -1px 0 edge, 0 -10px 24px -12px oklch(30% 0.08 258 / 0.3)`): the phone action bar only.
+The system is flat. There is no `box-shadow` anywhere. Depth is tonal: `raise` and `raise-2` sit 4 and 8 lightness points above the ground and mark hover, current and pressed states. Regions are separated by 1px hairlines, not by fills.
 
 ### Named Rules
-**The One Raised Object Rule.** Only cards lift. The desk, the rail, chips and buttons stay flat.
+**The No-Lift Rule.** Nothing floats. No shadow, no blur, no glow. A state change is a tonal step or an ink inversion.
 
 ## Shapes
 
-Corners are small and sharp, like cut card stock. Cards, buttons and chips use 4px. Tabs and segmented wells use 6px, with only the top corners rounded on divider tabs. The current rail item and progress bar use 2px. Loop brackets are drawn as a 2px violet line open on the right, with 7px rounded corners.
+One corner radius, 4px, on every control: buttons, choices, path links, the segmented switch, the select, the editor frame. Inner segments of the switch use 3px so they sit inside the 1px border. Ladder segments are 26 by 6px bars (9 by 5px on a phone) with a 1px corner. The focus ring is a 2px ink outline at 2px offset. Borders are always 1px; the only heavier strokes are the 2px red strike on a replaced cost and the 2px text cursor.
 
-### Named Rules
-**The Red Header Rule.** Every card head ends in a single 2px red rule. Problem cards, the editor bar, result panels and the welcome deck cards all carry it.
-
-**The Cancel, Don't Erase Rule.** A wrong choice or a replaced cost gets one drawn 2px red stroke at -4deg, across 62% of the height. Never use `text-decoration: line-through`, and never hide the cancelled value.
+**The Hairline Rule.** Every border is 1px, in `rule` at rest and `rule-strong` on hover. A heavier border means the element is a state, not a container.
 
 ## Components
 
 ### Buttons
-Plain and firm, like a stamp on a desk.
-- **Shape:** gently squared (4px), 40px tall, 16px side padding, 600 weight at 14.5px.
-- **Primary:** cobalt with near-white text. Hover mixes 14% ink into the cobalt.
-- **Default:** card stock with an edge border. Hover darkens the border to `ink-3`.
-- **Quiet:** no border, `ink-2` text. Hover lifts the text to `ink`.
-- **Press:** all buttons move 1px down on active. Disabled is 50% opacity.
-- **Keyboard hint:** an outlined mono key cap (11px, 3px radius, 65% opacity) inside the button.
+Solid, quiet, and one per decision.
+- **Shape:** gently squared (4px).
+- **Primary:** ink fill, ground text, 600 weight, 15px, padding 13px 16px, full rail width. A key hint (`enter`, `⌘ enter`) follows in 12px at 400 and 60% opacity.
+- **Disabled:** `raise-2` fill, `quiet` text. The Check button stays disabled until both a time and a space class are picked.
+- **Quiet:** transparent, 1px hairline, ink text at 400. Hover strengthens the border. Used for Reset and Reference in the change drill.
+- **Phone:** the change rail lays its three buttons in one row at 2fr 1fr 1fr, 13px, key hints hidden.
 
-### Answer Chips
-The complexity classes are a row of cards to pick from.
-- **Rest:** card stock, edge border, 38px tall, min 66px wide, 500 weight at 15.5px.
-- **Selected:** highlighter yellow fill, highlighter edge, 700 weight.
-- **Correct:** green wash, 2px green border, green text, and a 16px green tick disc at the top-right corner.
-- **Wrong:** red wash, red border, red text, and the red-pen cancel stroke.
-- **After grading:** unpicked chips go transparent and `ink-3`.
+### Chips (complexity choices)
+A choice is a small growth chart with its label under it.
+- **Style:** transparent fill, 1px hairline, 4px corner, 13px label, at least 52px tall. A 16px-tall curve sits above the label: a 1.5px `quiet` stroke with round caps, each class normalised on its own over n = 1 to 16, lifted 8% off the bottom edge so a flat class still shows.
+- **Grid:** three columns with a 4px gap on desktop; five columns with a 3px gap on a phone.
+- **Hover:** strong border and `raise` fill, 120ms.
+- **Selected:** ink inversion, 600 weight; the curve strokes in ground.
+- **Graded:** the correct class in green border, green text and `help-tint`; the wrong pick in red border, red text and `err-tint`. The curve takes the same hue. Other choices disable to `quiet` with `rule-strong` curves.
+- **Group header:** a 12px dim field name on the left ("time", "space") and a 12px dim gloss on the right ("how the work grows").
 
-### Cards / Containers
-- **Corner Style:** 4px.
-- **Background:** card stock.
-- **Shadow Strategy:** card lift (see Elevation & Depth).
-- **Head:** 22px 24px 12px padding, ending in the red header rule.
-- **Difficulty tab:** a 22px divider tab that stands on the top edge, 28px from the right. Mint, apricot or pink, with narrow uppercase label text.
+### Navigation (status line)
+- **Style:** one 52px line, 13px dim text, 1px hairline under it. The brand is "complexity trainer" with the first word in ink at 600.
+- **Path links:** dim text, 4px corner, 5px 10px padding. Hover takes `raise`; the current path takes `raise-2` and ink.
+- **Language switch:** a 1px-bordered segmented control, 12px; the pressed segment takes `raise-2` and ink.
+- **Ladder:** seven bars, 4px apart, then `rung n/7` in tabular figures. Bars below the current rung are `quiet`, the current rung is ink, rungs above are `rule`. After a check, the result rung shows `err` for a fall or `help` for a climb.
 
 ### Inputs / Fields
-- **Segmented control:** an edge-bordered card-back well (6px radius, 2px padding). The pressed segment is card stock with a contact shadow and 600 weight. It switches the code language.
-- **Editor:** CodeMirror on the card, with the 28px rules behind the lines. Cursor is 2px cobalt. Selection is highlighter yellow at 70%.
-- **Focus:** a 2px cobalt outline with 2px offset on every focusable element.
+- **Select:** `raise` fill, 1px hairline, 4px corner, padding 10px 34px 10px 12px, 14px. The chevron is drawn with two hard-stop background gradients in `dim`; there is no icon.
+- **Editor:** a 1px-bordered frame with a 12px dim info bar (language, the name to keep, the current cost) above a CodeMirror body on the ground. Line numbers in `quiet`, cursor a 2px ink bar, selection a muted blue-grey, the matching bracket underlined in ink. Syntax follows the Grey Syntax Rule.
 
-### Navigation
-- **Rail:** cobalt background, near-white text. Items are 14px rows with a 1px faint divider and a 14px status ring. Hover uses `box-hover`.
-- **Current item:** highlighter yellow, dark ink, 600 weight.
-- **Solved item:** the ring fills mint with a tick, and the title dims to `box-ink-2`.
-- **Groups:** each difficulty group opens with a divider tab and a tabular count.
-- **Mode switch:** two tabs in a `box-deep` well. The current tab is near-white with cobalt text.
-- **Phone:** the rail becomes a top bar. The list becomes a highlighter-yellow select.
+### Caret Rows (signature)
+The diagnostic is drawn on the code.
+- After an answer, every annotated line gets a caret row under it. The row copies the line's own characters with spaces kept and every other character replaced, so it wraps exactly where the line wraps. It is set in the code size at 700.
+- A cost line (it opens a loop or states a growth term) uses `^`. A context line uses `-`.
+- On a miss, cost carets and notes print in `err` and context carets in `note`. On a right answer, cost carets and notes print in `note` and context carets in `quiet`.
+- The caret note prints on the next row, indented to the line's own indent.
+- **Motion:** carets and notes print left to right once, a 520ms clip-path reveal on an expo-out curve (`cubic-bezier(0.16, 1, 0.3, 1)`), staggered 70ms per note. The summary block rises 6px and fades in 420ms after them. Both are off under `prefers-reduced-motion`.
 
-### Verdict
-The grade written under the answers. A card-stock box with a 2px border in green or red, a 19px head in the same ink with an icon, and 15.5px prose in `ink-2`.
+### Diagnostic Block
+The verdict, in compiler grammar.
+- One line per check: `error: time is O(n²), not O(n)` with the key in red at 700, or `ok: space is O(1)` with the key in green.
+- `= note:` sub-lines in dim text, the key in blue at 700, starting at 10ch.
+- `help:` closes the block in green and says where the ladder goes next ("back to rung 1/7", "up to rung 3/7"), with the next problem's name in ink at 600.
+- The change drill adds bare `note:` lines for untargeted costs, `= help:` sub-lines, and a test list in 13px dim with failing output in red.
 
-### Grading In Place (signature)
-On Check, the card marks itself. Violet notes write in row by row with a left-to-right clip reveal (560ms, 70ms stagger). Loop brackets draw down (520ms, 140ms per depth), then their multipliers fade in. Motion uses `cubic-bezier(0.16, 1, 0.3, 1)`. Reduced motion collapses all durations to 1ms.
+### Comparison Plots
+- Two small plots (time, space) under the `= note:` line, 216 by 80px (166 by 64px on a phone), captioned "time · n = 1 to 16" in 12px dim.
+- Both curves share one scale, so a slow class flattens against a fast one. The true class is a 1.6px ink line; a wrong pick is a 1.4px red line dashed 3 3. End labels sit at the right in 11px.
 
-### Result Panels and Growth Chart
-Change mode files results on cards beside the editor. Each panel has a 15px head on the red rule and an `ink-3` aside. Checks and tests are lists divided by blue rules, with green or red icons. The growth chart draws your code as a 2.5px cobalt line and the starting code as a 1.5px dashed `ink-3` line, on blue-rule gridlines.
+### Growth Chart (change drill)
+- A log-log chart of counted operations, up to 520px wide. Grid lines in `rule`, axes in `rule-strong`, 11px `quiet` labels. Your code is a 1.6px ink line with 2.4px points; the starting code is a 1.4px `quiet` line dashed 4 4.
+- A growth table follows: 12px tabular figures, right-aligned, a hairline under the header, slow rows in red.
+- A 2px progress bar in `rule` fills with ink while the measurement runs.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** set every line of code, notes and task text on the 28px ruled pitch.
-- **Do** end every card head with the 2px red header rule.
-- **Do** write annotations in violet pen (`pen`), italic Archivo.
-- **Do** keep highlighter yellow for the current selection only.
-- **Do** cancel wrong or replaced values with the drawn red stroke and leave them readable.
-- **Do** mark difficulty with mint, apricot and pink divider-tab stock.
-- **Do** set complexity variables in italic and keep superscripts at 0.68em.
-- **Do** redefine every new colour token for dark mode.
+- **Do** fit the function to the stage with the Fitted Code Rule: up to 30px desktop, 17px phone, wrap below the floor.
+- **Do** build caret rows from the line's own characters, `^` for cost and `-` for context, at code size.
+- **Do** report results in the compiler grammar: `error:`, `ok:`, `= note:`, `help:`, with hanging indents in `ch`.
+- **Do** show a selected or active state as ink inversion (`ink` fill, `ground` text).
+- **Do** draw every curve as a thin round-capped stroke (1.4px to 1.6px), monochrome unless it is graded.
+- **Do** keep the phone rail on screen as a bottom sheet with one full-width primary action.
+- **Do** use 1px hairlines and the 4px corner for every control and frame.
 
 ### Don't:
-- **Don't** build a dark IDE clone with a neon accent, or a cream editorial page.
-- **Don't** use highlighter yellow for status, warnings or emphasis.
-- **Don't** use blue for annotations; blue is the cobalt primary.
-- **Don't** use green or red for anything except grading.
-- **Don't** strike values with `text-decoration: line-through`.
-- **Don't** lift anything except cards.
-- **Don't** turn on code ligatures.
+- **Don't** use red, blue or green outside diagnostics and grading.
+- **Don't** give keywords or identifiers a hue; only strings take the low-chroma warm tint.
+- **Don't** add a second typeface or turn on ligatures.
+- **Don't** add `box-shadow`, blur or glow, or fill a surface with a gradient.
+- **Don't** put the explanation in a panel beside the code, or report a verdict in a toast.
+- **Don't** add window chrome, title bars, traffic lights, a blinking prompt or scanlines. The terminal feel is the look only.
+- **Don't** scroll code sideways; wrap it with a hanging indent.

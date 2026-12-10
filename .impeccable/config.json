@@ -44,6 +44,12 @@
         ],
         "createdAt": "2026-12-10T13:39:35.105Z",
         "reason": "agent: the next-rung sheet is cropped by the viewport on purpose (peek)"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist mono",
+        "createdAt": "2026-12-10T14:13:23.094Z",
+        "reason": "owner chose concept B2 on the decision page; its card names Geist Mono as the face"
       }
     ]
   }

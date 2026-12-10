@@ -2,7 +2,7 @@
 // and the measured growth of start code and reference matches the declared classes.
 // Run: node scripts/check-problems.mjs
 import { createRequire } from "node:module";
-import { guess, change } from "../problems/index.js";
+import { guess, change, ladder } from "../problems/index.js";
 import { classify, parseAnnotated, stripMarkers, byId } from "../lib/complexity.js";
 
 const require = createRequire(import.meta.url);
@@ -23,6 +23,12 @@ for (const id of guess) {
   }
   console.log(`guess  ${id.padEnd(22)} ok`);
 }
+
+const onLadder = ladder.flat();
+for (const id of onLadder) if (!guess.includes(id)) fail(`ladder: ${id} is not a guess problem`);
+for (const id of guess) if (!onLadder.includes(id)) fail(`ladder: ${id} is on no rung`);
+if (new Set(onLadder).size !== onLadder.length) fail("ladder: a problem is on two rungs");
+console.log(`ladder ${ladder.length} rungs, ${onLadder.length} problems`);
 
 function measure(p, code) {
   const events = [];
