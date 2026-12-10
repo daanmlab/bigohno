@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Complexity Trainer</title>
+  <meta name="description" content="Practise reading Big-O time and space complexity from code.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="vendor/codemirror/codemirror.min.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="vendor/codemirror/codemirror.min.js"></script>
+  <script src="vendor/codemirror/javascript.min.js"></script>
+  <script src="vendor/codemirror/python.min.js"></script>
+  <script src="vendor/codemirror/runmode.min.js"></script>
+  <script src="vendor/codemirror/matchbrackets.min.js"></script>
+  <script src="vendor/codemirror/closebrackets.min.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail" aria-label="Problems">
+      <div class="rail-head">
+        <a class="brand" href="#/">
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 26 C 12 26, 16 22, 19 15 S 24 6, 27 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 26 L 27 26" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".55"/><path d="M6 26 L 6 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".55"/></svg>
+          <span>Complexity Trainer</span>
+        </a>
+        <nav class="modes" aria-label="Mode">
+          <a class="mode" data-mode="guess" href="#/guess">Guess</a>
+          <a class="mode" data-mode="change" href="#/change">Change</a>
+        </nav>
+      </div>
+      <label class="rail-picker">
+        <span class="visually-hidden">Problem</span>
+        <select id="problem-select"></select>
+      </label>
+      <div class="rail-list" id="problem-list"></div>
+      <p class="rail-foot" id="progress-line"></p>
+    </aside>
+    <main class="main" id="main" tabindex="-1">
+      <div class="loading" aria-live="polite">Loading problems…</div>
+    </main>
+  </div>
+</body>
+</html>
