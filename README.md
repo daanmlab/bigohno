@@ -3,8 +3,8 @@
 A small static site for practising Big-O time and space complexity.
 
 - **Ladder** (the default): the first visit opens on one hard function, with no ladder on
-  screen. Right or wrong, that opener then starts the ladder at rung 1 of 7. Each right answer
-  moves you up one rung and each miss moves you down one, never below rung 1. After every answer, carets under the code and a note per line
+  screen. Right or wrong, the ladder then starts from the beginning. Each right answer
+  brings a harder problem and each miss an easier one. After every answer, carets under the code and a note per line
   show why, with the correct growth curve drawn against the one you picked.
 - **Rewrite drill** (code name `change`, route `#/change`): rewrite a function to hit a target complexity. The site runs your code
   against test cases, compares it with a reference on large inputs, and measures how it grows.
@@ -26,7 +26,7 @@ example `ssh -R 80:localhost:8765 nokey@localhost.run` or `cloudflared tunnel --
 ## Routes
 
 - `#/`: the opener on a first visit, the ladder after it.
-- `#/ladder`: the ladder at the saved rung.
+- `#/ladder`: the ladder at the saved place.
 - `#/guess/<id>`: one problem on its own, with no ladder. A returning visitor's climb does not move.
 - `#/change/<id>`: the rewrite drill.
 
@@ -35,7 +35,7 @@ example `ssh -R 80:localhost:8765 nokey@localhost.run` or `cloudflared tunnel --
 `scripts/share-pages.mjs` holds `SITE_URL`, the one place for the public address. It writes the
 `og:` and `twitter:` tags in `index.html` and one page per ladder problem at `p/<id>/index.html`.
 Crawlers ignore the part after `#`, so those pages give each problem its own preview, then send
-the visitor on to `#/guess/<id>`. The share action after a solo hit or a top-rung clear uses them.
+the visitor on to `#/guess/<id>`. The share action after a solo hit or a clear of the hardest problem uses them.
 
 1. Change `SITE_URL` when the site moves to its own domain.
 2. Run `node scripts/share-pages.mjs`.

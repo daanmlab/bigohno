@@ -244,8 +244,7 @@ function renderStatus({ path, rung, mark, lang, onLang, note }) {
       if (mark && mark.at === i) c = mark.kind;
       return `<span class="${c}"></span>`;
     }).join("");
-    end.append(h(`<div class="ladder" role="img" aria-label="Rung ${rung + 1} of ${RUNGS}">${segs}</div>`));
-    end.append(h(`<span class="rung"><span class="rw">rung </span>${rung + 1}/${RUNGS}</span>`));
+    end.append(h(`<div class="ladder" role="img" aria-label="Progress">${segs}</div>`));
   }
 }
 
@@ -276,8 +275,8 @@ function renderLadder(p, rung, mode = "ladder") {
     </section>
     <aside class="rail" aria-label="Your answer">
       <div class="verdict-slot"></div>
-      <div class="group"><h2 id="q-time"><span>time</span><span>how the work grows</span></h2><div class="choices" role="group" aria-labelledby="q-time" data-q="time"></div></div>
-      <div class="group"><h2 id="q-space"><span>space</span><span>extra memory, output included</span></h2><div class="choices" role="group" aria-labelledby="q-space" data-q="space"></div></div>
+      <div class="group"><h2 id="q-time"><span>time</span></h2><div class="choices" role="group" aria-labelledby="q-time" data-q="time"></div></div>
+      <div class="group"><h2 id="q-space"><span>space</span></h2><div class="choices" role="group" aria-labelledby="q-space" data-q="space"></div></div>
       <p class="graded"></p>
       <button class="btn" type="button" data-act="check" disabled>Check <span class="kbd">enter</span></button>
       <p class="hint">pick one time and one space class</p>
@@ -382,7 +381,7 @@ function renderLadder(p, rung, mode = "ladder") {
     saveClimb();
     // The address bar leaves the problem link once the answer is in, so a reload does not replay it.
     if (/^#\/guess\//.test(location.hash)) history.replaceState(null, "", location.pathname + location.search + "#/ladder");
-    const nextP = await loadOne("guess", climb.id);
+    await loadOne("guess", climb.id); // Load the next problem before the Continue button shows.
 
     root.classList.add("checked");
     for (const q of ["time", "space"]) {
@@ -399,15 +398,13 @@ function renderLadder(p, rung, mode = "ladder") {
     const line = (q) => ok[q]
       ? `<p><span class="k ok">ok:</span> ${q} is ${cxHtml(p[q])}</p>`
       : `<p><span class="k e">error:</span> ${q} is ${cxHtml(p[q])}, not ${cxHtml(pick[q])}</p>`;
-    const at = `rung ${next + 1}/${RUNGS}, <b>${esc(nextP.title)}</b>`;
-    const rules = "Each right answer moves you up one rung; a miss moves you down one.";
     const help = opener
-      ? (both ? `the ladder starts at ${at}. ${rules}` : `start the ladder at ${at}. ${rules}`)
-      : solo ? `back to ${at}.`
-      : result.cleared ? `you cleared rung ${RUNGS}. Continue for another hard one, or open the <a href="#/change">rewrite drill</a>.`
-      : both ? `up to ${at}.`
-      : next === rung ? `stay on ${at}.`
-      : `down to ${at}.`;
+      ? "a right answer brings a harder one; a miss, an easier one."
+      : solo ? "continue where you left off."
+      : result.cleared ? `that was the hardest one. Continue for another, or open the <a href="#/change">rewrite drill</a>.`
+      : both ? "the next one is harder."
+      : next === rung ? "the next one is just as easy."
+      : "the next one is easier.";
     const diag = h(`<div class="diag" tabindex="-1" style="--k:${codeEl.dataset.notes}">
       ${line("time")}${line("space")}
       <p class="sub"><span class="n">= note:</span> ${esc(p.summary)}</p>
@@ -420,12 +417,12 @@ function renderLadder(p, rung, mode = "ladder") {
     const head = opener
       ? (both ? "Right. Most people miss this one." : "Most people miss this one. Start from the beginning.")
       : solo ? (both ? "Both right." : missed)
-      : both ? (result.cleared ? "Cleared the top rung." : "Both right. Up one rung.")
-      : next === rung ? `${missed} Stay on rung 1.` : `${missed} Down to rung ${next + 1}.`;
+      : both ? "Both right."
+      : missed;
     $(".verdict-slot", root).replaceChildren(h(`<p class="verdict ${both ? "hit" : "miss"}" role="status">${head}</p>`));
     const g = (q) => ok[q] ? `${q} <b class="ok">${esc(label(p[q]))}</b>` : `${q} <b class="e">${esc(label(pick[q]))}</b> → <b class="ok">${esc(label(p[q]))}</b>`;
-    $(".graded", root).innerHTML = `${g("time")} · ${g("space")}<br>next: <b class="nx">${esc(nextP.title)}</b>, rung ${next + 1}/${RUNGS}`;
-    const contLabel = opener ? "Start at rung 1" : solo ? `Back to rung ${next + 1}` : result.cleared ? "Another hard one" : both ? `Up to rung ${next + 1}` : `Continue on rung ${next + 1}`;
+    $(".graded", root).innerHTML = `${g("time")} · ${g("space")}`;
+    const contLabel = opener ? "Start from the beginning" : result.cleared ? "Another hard one" : !solo && !both && next < rung ? "Try an easier one" : "Next";
     const cont = h(`<a class="btn" href="#/ladder" data-act="continue">${contLabel} <span class="kbd">enter</span></a>`);
     // A keyboard Enter right after Check would skip the diagnosis; ignore it for a moment.
     cont.onclick = (e) => { e.preventDefault(); if (e.detail === 0 && performance.now() < armedAt) return; goLadder(); };
@@ -434,7 +431,7 @@ function renderLadder(p, rung, mode = "ladder") {
     hint.remove();
     if (both && (solo || result.cleared)) cont.after(shareBlock(p, opener || result.cleared));
 
-    more = h(`<button type="button" class="more"><span><b>Summary and growth curves below</b></span><span class="kbd">page down</span></button>`);
+    more = h(`<button type="button" class="more"><span><b>See why</b></span><span class="kbd">page down</span></button>`);
     more.onclick = () => { diag.scrollIntoView({ behavior: scrollBehavior(), block: "start" }); diag.focus({ preventScroll: true }); };
     stage.append(more);
     status();
@@ -860,7 +857,7 @@ async function route() {
     const p = await loadOne("guess", climb.id);
     if (token !== routeToken) return;
     mount(renderLadder(p, climb.rung));
-    document.title = `${p.title} · rung ${climb.rung + 1}/${RUNGS} · Complexity Trainer`;
+    document.title = `${p.title} · Complexity Trainer`;
   }
   whenIdle(() => loadAll("guess", guessIds));
 }

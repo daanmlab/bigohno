@@ -188,7 +188,7 @@ A monochrome blue-grey scale on near-black, with three diagnostic hues held in r
 - **Title** (400, 14px, 12px on a phone): the problem line, in dim with the name in ink at 600. Parts are separated by a middle dot.
 - **Label** (400, 13px): status line, choice labels, verdict detail.
 - **Micro** (400, 12px; 11px for chart text): field labels, plot captions, key hints, editor bar, growth table.
-- **Verdict** (700, 15px): "Missed. Down to rung 3." or the opener's "Most people miss this one. Start from the beginning." in red, or the hit line in green.
+- **Verdict** (700, 15px): "Missed.", "Time missed." or the opener's "Most people miss this one. Start from the beginning." in red, or the hit line in green.
 
 ### Named Rules
 **The One Face Rule.** Geist Mono at every size, `font-variant-ligatures: none`. A second family breaks the screen of characters.
@@ -204,7 +204,7 @@ The desktop screen is a grid of two columns under a status line. The stage is fl
 - **Page scroll:** the document scrolls, not an inner box, so Page Down, Space and arrow keys work. The status line is sticky at the top.
 - **Stage:** padding 40px 48px 56px 40px, at least one screen tall. Its content centres vertically when short.
 - **Rail:** padding 36px 32px 32px 0, gap 22px, sticky under the status line at one screen tall, content centred vertically with `safe center` so a short screen scrolls the rail instead of cutting off its top row.
-- **More-below strip:** after an answer, while the `help:` line is out of view, a strip pins to the bottom of the stage (above the phone sheet): ground fill, 1px top hairline, "Summary and growth curves below" in ink at 600 and a `page down` key hint. Selecting it scrolls to the summary.
+- **More-below strip:** after an answer, while the `help:` line is out of view, a strip pins to the bottom of the stage (above the phone sheet): ground fill, 1px top hairline, "See why" in ink at 600 and a `page down` key hint. Selecting it scrolls to the summary.
 - **Spacing rhythm:** 4px between chips and path links, 8px inside groups, 16px between grouped blocks, 22px to 32px between rail groups and diagnostic sections, 40px at the stage edge. Inline offsets inside code and diagnostics are in `ch`, not pixels.
 - **Laptop heights** (below 760px tall): the stage and rail lose top padding and choices drop to 46px.
 - **Phone** (760px wide and below): the status line drops to 46px with 16px gutters. The stage takes the rest of the screen above a bottom sheet. The sheet is the rail, sticky at the bottom of the screen, with a 1px top hairline, ground fill and safe-area padding. Choices go to a 5-column grid with short labels (`n log n`, not `O(n log n)`), at least 44px tall. After a check, the choice groups hide and the sheet holds the verdict, the graded line and one full-width button. The language switch moves from the status line to the title row.
@@ -243,13 +243,13 @@ A choice is a small growth chart with its label under it.
 - **Hover:** strong border and `raise` fill, 120ms.
 - **Selected:** ink inversion, 600 weight; the curve strokes in ground.
 - **Graded:** the correct class in green border, green text and `help-tint`; the wrong pick in red border, red text and `err-tint`. The curve takes the same hue. Other choices disable to `quiet` with `rule-strong` curves.
-- **Group header:** a 12px dim field name on the left ("time", "space") and a 12px dim gloss on the right ("how the work grows").
+- **Group header:** a 12px dim field name ("time", "space") and nothing else. No gloss.
 
 ### Navigation (status line)
 - **Style:** one 52px line, 13px dim text, 1px hairline under it. The brand is "complexity trainer" with the first word in ink at 600.
 - **Path links:** dim text, 4px corner, 5px 10px padding. Hover takes `raise`; the current path takes `raise-2` and ink.
 - **Language switch:** a 1px-bordered segmented control, 12px; the pressed segment takes `raise-2` and ink.
-- **Ladder:** seven bars, 4px apart, then `rung n/7` in tabular figures. Bars below the current rung are `quiet`, the current rung is ink, rungs above are `rule`. After a check, the result rung shows `err` for a fall or `help` for a climb.
+- **Ladder:** seven bars, 4px apart, with no word label and no count; its accessible name is "Progress". Bars below the current step are `quiet`, the current step is ink, steps above are `rule`. After a check, the result step shows `err` for a fall or `help` for a climb. The interface never says "rung" and never prints a level number.
 
 ### Inputs / Fields
 - **Select:** `raise` fill, 1px hairline, 4px corner, padding 10px 34px 10px 12px, 14px. The chevron is drawn with two hard-stop background gradients in `dim`; there is no icon.
@@ -267,7 +267,7 @@ The diagnostic is drawn on the code.
 The verdict, in compiler grammar.
 - One line per check: `error: time is O(n²), not O(n)` with the key in red at 700, or `ok: space is O(1)` with the key in green.
 - `= note:` sub-lines in dim text, the key in blue at 700, starting at 10ch.
-- `help:` closes the block in green and says where the ladder goes next ("down to rung 2/7", "up to rung 3/7", or after the opener "start the ladder at rung 1/7" with the ladder rules), with the next problem's name in ink at 600.
+- `help:` closes the block in green and says in plain words what comes next ("the next one is harder.", "the next one is easier.", or after the opener the rule: "a right answer brings a harder one; a miss, an easier one."). It names no level and no problem.
 - The change drill adds bare `note:` lines for untargeted costs, `= help:` sub-lines, and a test list in 13px dim with failing output in red.
 
 ### Comparison Plots

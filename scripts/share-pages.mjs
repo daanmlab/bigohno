@@ -42,7 +42,7 @@ const indexPath = path.join(root, "index.html");
 const index = fs.readFileSync(indexPath, "utf8");
 const block = meta({
   title: "Complexity Trainer: read the cost off the code",
-  description: "Name the time and space complexity of a function. A miss prints compiler-style carets under the costly lines, then a seven-rung ladder trains the eye.",
+  description: "Name the time and space complexity of a function. A miss prints compiler-style carets under the costly lines and shows why.",
   url: SITE_URL,
 });
 const re = /(<!-- share:start[^>]*-->\n)[\s\S]*?(\n\s*<!-- share:end -->)/;
