@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept B2, missed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<div class="screen">
+<header class="status"><b>complexity</b><span class="name">trainer</span><div class="ladder"><span class="now"></span><span></span><span></span><span></span><span></span><span></span><span class="fail"></span><em>rung 1/7</em></div></header>
+<main class="stage">
+<p class="title"><b>Recursive sum with slices</b> · hard · n is the length of nums</p>
+<div class="code small"><span class="ln">1</span><span class="kw">function</span> sum(nums) {
+<span class="ln">2</span>  <span class="kw">if</span> (nums.length === 0) <span class="kw">return</span> 0;
+<span class="mark"><span class="ln"> </span>  --------------------------------</span><span class="lab n">base case after n calls</span><span class="ln">3</span>  <span class="kw">return</span> nums[0] + sum(nums.slice(1));
+<span class="mark"><span class="ln"> </span>                       ^^^^^^^^^^^^^</span><span class="lab">copies n−1 elements, then n−2 … sum: n²/2</span><span class="ln">4</span>}</div>
+<div class="diag"><span class="e">error:</span> time is O(n²), not O(n)
+<span class="e">error:</span> space is O(n²), not O(n)
+  <span class="n">= note:</span> all n frames are alive at once, each holding its copy
+<span class="h">help:</span> climb back from rung 1/7, Sum of an array</div>
+</main>
+<aside class="rail">
+<div class="group"><h2>time</h2><div class="grid"><button class="opt">O(1)</button><button class="opt">O(log n)</button><button class="opt wrong">O(n)</button><button class="opt">O(n log n)</button><button class="opt right">O(n<sup>2</sup>)</button><button class="opt">O(2<sup>n</sup>)</button></div></div>
+<div class="group"><h2>space</h2><div class="grid"><button class="opt">O(1)</button><button class="opt">O(log n)</button><button class="opt wrong">O(n)</button><button class="opt right">O(n<sup>2</sup>)</button></div></div>
+<button class="btn">Climb from rung 1</button>
+<p class="hint">enter to continue</p>
+</aside>
+</div></body></html>

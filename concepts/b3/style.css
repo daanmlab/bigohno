@@ -1,0 +1,80 @@
+/* Concept B3: Diagnostics as a session transcript. Static mock. */
+:root {
+  --ground: oklch(99% 0.002 250);
+  --band: oklch(96.5% 0.006 250);
+  --ink: oklch(21% 0.015 260);
+  --muted: oklch(49% 0.015 260);
+  --rule: oklch(89% 0.008 250);
+  --err: oklch(52% 0.2 27);
+  --err-tint: oklch(95.5% 0.03 27);
+  --note: oklch(47% 0.16 262);
+  --help: oklch(47% 0.13 155);
+  --help-tint: oklch(95.5% 0.03 155);
+  --kw: oklch(45% 0.17 300);
+  --num: oklch(50% 0.13 60);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { background: var(--ground); color: var(--ink); font: 400 14px/1.6 "Geist Mono", ui-monospace, monospace; font-variant-ligatures: none; overflow: hidden; }
+::selection { background: oklch(88% 0.08 262); }
+.screen { height: 100vh; display: flex; flex-direction: column; }
+.status { display: flex; gap: 18px; align-items: center; padding: 10px 32px; border-bottom: 1px solid var(--rule); font-size: 12.5px; color: var(--muted); flex: none; }
+.status b { color: var(--ink); font-weight: 600; }
+.status .ladder { margin-left: auto; letter-spacing: 0.08em; color: var(--ink); font-weight: 700; }
+.status .ladder .off { color: oklch(60% 0.012 260); font-weight: 400; }
+.status .ladder .x { color: var(--err); }
+.log { flex: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 32px 0; }
+.log.top { justify-content: flex-start; padding-top: 18px; }
+.entry { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 16px; padding: 12px 0 14px; border-top: 1px solid var(--rule); }
+.entry:first-child { border-top: 0; }
+.entry.now { background: var(--band); margin: 0 -32px; padding-left: 32px; padding-right: 32px; }
+.t { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.head { font-weight: 600; }
+.head span { color: var(--muted); font-weight: 400; }
+pre { font: inherit; font-size: 15px; line-height: 1.75; margin-top: 6px; white-space: pre; overflow: hidden; }
+.g { color: var(--muted); display: inline-block; width: 3ch; }
+.kw { color: var(--kw); } .num { color: var(--num); }
+.ans { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 6px; }
+.ans .k { color: var(--muted); margin: 0 4px 0 0; }
+.ans .k + .opt { margin-left: 0; }
+.ans .sep { width: 18px; }
+.opt { font: inherit; font-size: 14px; color: var(--ink); background: var(--ground); border: 1px solid var(--rule); border-radius: 3px; padding: 3px 9px; }
+.opt.sel { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.btn { font: inherit; font-weight: 600; font-size: 14px; background: var(--ink); color: var(--ground); border: 0; border-radius: 3px; padding: 5px 14px; margin-left: 12px; }
+.you { margin-top: 6px; color: var(--muted); }
+.you b { color: var(--err); font-weight: 600; }
+.you i { font-style: normal; color: var(--help); font-weight: 600; }
+sup { font-size: 0.68em; line-height: 0; }
+.diag { margin-top: 6px; white-space: pre; font-size: 14px; line-height: 1.6; }
+.diag .e { color: var(--err); font-weight: 700; }
+.diag .n { color: var(--note); font-weight: 600; }
+.diag .h { color: var(--help); font-weight: 700; }
+.diag .p { color: var(--note); }
+.diag .c { color: var(--err); font-weight: 700; }
+.keys { padding: 8px 32px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--muted); flex: none; }
+.cut { color: var(--muted); font-size: 12.5px; padding: 6px 0 2px 80px; }
+@media (max-width: 700px) {
+  body { font-size: 12.5px; }
+  .status { padding: 10px 16px; gap: 10px; font-size: 11.5px; }
+  .status .name { display: none; }
+  .log { padding: 0 16px; }
+  .log.top { padding-top: 10px; }
+  .entry { grid-template-columns: minmax(0, 1fr); padding: 10px 0 12px; }
+  .entry.now { margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
+  .t { font-size: 11px; }
+  pre { font-size: 12.5px; line-height: 1.8; }
+  .g { width: 2.4ch; }
+  .ans { gap: 5px; }
+  .ans .sep { flex-basis: 100%; width: auto; height: 0; }
+  .opt { font-size: 12.5px; padding: 4px 8px; }
+  .btn { flex-basis: 100%; margin: 8px 0 0; padding: 11px; font-size: 13.5px; }
+  .diag { font-size: 11px; white-space: pre-wrap; }
+  .keys { display: none; }
+  .cut { padding-left: 0; }
+}
+.diag .br { display: none; }
+@media (max-width: 700px) {
+  .diag { white-space: pre; }
+  .diag .br { display: block; height: 0; overflow: hidden; }
+  .diag .lbl { display: block; padding-left: 4ch; white-space: normal; }
+}

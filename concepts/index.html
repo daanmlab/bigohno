@@ -41,6 +41,7 @@
   .rest li { font-size: 13.5px; color: var(--muted); margin: 0 0 6px 18px; }
   .rest li b { color: var(--ink); font-weight: 600; }
   .pick { margin-top: 32px; font-size: 15px; }
+  .round { margin-top: 48px; font-size: 18px; color: var(--muted); font-weight: 600; }
   @media (max-width: 1100px) { .hand { grid-template-columns: 1fr; } .rest { grid-template-columns: 1fr; } }
   @media (max-width: 600px) { .wrap { padding: 24px 16px 48px; } dl { grid-template-columns: 1fr; gap: 2px; } dd { margin-bottom: 8px; } }
 </style>
@@ -48,10 +49,77 @@
 <body>
 <div class="wrap">
 <header>
-  <h1>Three directions for the complexity trainer</h1>
-  <p>Each one opens straight on a hard problem (Recursive sum with slices), shows the expected miss, the line-by-line why, and the drop back to rung 1 of 7. All three keep the terminal feel as type, density and palette only: no window chrome, no prompt, no scanlines. Pick one; the build follows that one only.</p>
+  <h1>Diagnostics: three variants, with B and C to compare</h1>
+  <p>Each one opens straight on a hard problem (Recursive sum with slices), shows the expected miss, the line-by-line why, and the drop back to rung 1 of 7. All three keep the terminal feel as type, density and palette only: no window chrome, no prompt, no scanlines. You picked B and liked C. B1, B2 and B3 are variants of B. The original A, B and C stay below them for comparison. Pick one; the build follows that one only.</p>
   <div class="brief"><span><b>Entry:</b> one hard function, no home page</span><span><b>Miss:</b> back to the easiest rung, climb 7 rungs</span><span><b>Why:</b> after every answer, per line</span><span><b>Devices:</b> laptop and phone</span></div>
 </header>
+
+<section class="hand">
+  <article class="concept">
+    <h2>B1. Diagnostics, dark</h2>
+    <span class="tag">B as it is, on a dark slate ground</span>
+    <p class="pitch">The same layout and the same compiler-style error as B. The ground is dark slate, not black, so the code panel and the status line still read as separate layers.</p>
+    <div class="chips"><i style="background:oklch(19% 0.014 255)"></i><i style="background:oklch(22.5% 0.016 255)"></i><i style="background:oklch(93% 0.008 250)"></i><i style="background:oklch(71% 0.17 27)"></i><i style="background:oklch(76% 0.11 255)"></i><i style="background:oklch(79% 0.14 155)"></i></div>
+    <dl>
+      <dt>World</dt><dd>Dark slate ground, a slightly lighter code panel, pale ink. Error red, note blue, help green, lifted for the dark ground. Geist Mono.</dd>
+      <dt>Signature</dt><dd>Carets under the costly span, as in B.</dd>
+      <dt>Risk</dt><dd>The safest variant. Dark slate with syntax colours is close to every editor theme.</dd>
+    </dl>
+    <div class="shots">
+      <figure class="desk"><a href="b1/question.html"><img src="../docs/concepts/b1-question-desktop.png" alt="B1, desktop, first viewport"></a><figcaption>Desktop: first viewport</figcaption></figure>
+      <figure class="desk"><a href="b1/wrong.html"><img src="../docs/concepts/b1-wrong-desktop.png" alt="B1, desktop, miss"></a><figcaption>Desktop: miss, why, back to rung 1</figcaption></figure>
+      <div class="phones">
+        <figure><img src="../docs/concepts/b1-question-phone.png" alt="B1, phone, first viewport"><figcaption>Phone: first viewport</figcaption></figure>
+        <figure><img src="../docs/concepts/b1-wrong-phone.png" alt="B1, phone, miss"><figcaption>Phone: miss</figcaption></figure>
+      </div>
+    </div>
+    <p class="live"><a href="b1/question.html">Open question</a><a href="b1/wrong.html">Open miss</a></p>
+  </article>
+
+  <article class="concept">
+    <h2>B2. Diagnostics, code owns the screen</h2>
+    <span class="tag">B fused with C</span>
+    <p class="pitch">The function fills the screen at display size on near-black, with the answers in a rail. On a miss, the carets print straight under the big code lines and the error prints below the code.</p>
+    <div class="chips"><i style="background:oklch(15% 0.006 260)"></i><i style="background:oklch(96% 0.004 250)"></i><i style="background:oklch(66% 0.012 260)"></i><i style="background:oklch(70% 0.18 27)"></i><i style="background:oklch(76% 0.11 255)"></i><i style="background:oklch(80% 0.14 155)"></i></div>
+    <dl>
+      <dt>World</dt><dd>C's near-black and white, with keywords dimmed instead of coloured. B's red, blue and green appear only in the diagnostic and the grading. Geist Mono.</dd>
+      <dt>Signature</dt><dd>The diagnostic is drawn on the code itself, at code size: no second copy of the line, so the eye never leaves the function.</dd>
+      <dt>Risk</dt><dd>Long functions (merge sort) do not fit at display size, so they must shrink or scroll. On a phone, the answers sit low, below the code.</dd>
+    </dl>
+    <div class="shots">
+      <figure class="desk"><a href="b2/question.html"><img src="../docs/concepts/b2-question-desktop.png" alt="B2, desktop, first viewport"></a><figcaption>Desktop: first viewport</figcaption></figure>
+      <figure class="desk"><a href="b2/wrong.html"><img src="../docs/concepts/b2-wrong-desktop.png" alt="B2, desktop, miss with carets under the code"></a><figcaption>Desktop: miss, why, back to rung 1</figcaption></figure>
+      <div class="phones">
+        <figure><img src="../docs/concepts/b2-question-phone.png" alt="B2, phone, first viewport"><figcaption>Phone: first viewport</figcaption></figure>
+        <figure><img src="../docs/concepts/b2-wrong-phone.png" alt="B2, phone, miss"><figcaption>Phone: miss</figcaption></figure>
+      </div>
+    </div>
+    <p class="live"><a href="b2/question.html">Open question</a><a href="b2/wrong.html">Open miss</a></p>
+  </article>
+
+  <article class="concept">
+    <h2>B3. Diagnostics, session transcript</h2>
+    <span class="tag">B, denser, with history</span>
+    <p class="pitch">Each problem is an entry in a timestamped session. A miss stays on the page with its error, and rung 1 prints below it, so your history scrolls up like a real terminal session.</p>
+    <div class="chips"><i style="background:oklch(99% 0.002 250)"></i><i style="background:oklch(96.5% 0.006 250)"></i><i style="background:oklch(21% 0.015 260)"></i><i style="background:oklch(52% 0.2 27)"></i><i style="background:oklch(47% 0.16 262)"></i><i style="background:oklch(47% 0.13 155)"></i></div>
+    <dl>
+      <dt>World</dt><dd>B's light palette, denser type (14 px), a timestamp gutter, and a pale band on the active entry. Answers and Check sit on one line. A key-hint line at the bottom.</dd>
+      <dt>Signature</dt><dd>Nothing is replaced. Every answer and every diagnostic stays in the session, so the climb back to 7 is visible as a scroll of past rungs.</dd>
+      <dt>Risk</dt><dd>The first viewport is sparse: one short function at the top of an empty session. The history grows long, so the build needs a way to collapse old entries.</dd>
+    </dl>
+    <div class="shots">
+      <figure class="desk"><a href="b3/question.html"><img src="../docs/concepts/b3-question-desktop.png" alt="B3, desktop, first viewport"></a><figcaption>Desktop: first viewport</figcaption></figure>
+      <figure class="desk"><a href="b3/wrong.html"><img src="../docs/concepts/b3-wrong-desktop.png" alt="B3, desktop, miss kept in the session, rung 1 below"></a><figcaption>Desktop: miss, why, rung 1 printed below</figcaption></figure>
+      <div class="phones">
+        <figure><img src="../docs/concepts/b3-question-phone.png" alt="B3, phone, first viewport"><figcaption>Phone: first viewport</figcaption></figure>
+        <figure><img src="../docs/concepts/b3-wrong-phone.png" alt="B3, phone, miss"><figcaption>Phone: miss</figcaption></figure>
+      </div>
+    </div>
+    <p class="live"><a href="b3/question.html">Open question</a><a href="b3/wrong.html">Open miss</a></p>
+  </article>
+</section>
+
+<h2 class="round">First round: A, B and C</h2>
 
 <section class="hand">
   <article class="concept">
@@ -140,7 +208,7 @@
     </ul>
   </div>
 </section>
-<p class="pick">To choose, reply with A, B or C (or a steer). The line-by-line why, the ladder of seven rungs and the change drill as a later rung are the same in all three.</p>
+<p class="pick">To choose, reply with B1, B2, B3, or one of A, B and C (or a steer). The line-by-line why, the ladder of seven rungs and the change drill as a later rung are the same in all three.</p>
 </div>
 </body>
 </html>

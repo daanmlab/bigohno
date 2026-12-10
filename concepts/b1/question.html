@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept B1, question</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<header class="status"><b>complexity</b><span class="name">trainer</span><div class="ladder"><span></span><span></span><span></span><span></span><span></span><span></span><span class="now"></span><em>rung 7/7</em></div></header>
+<main class="wrap">
+<h1>Recursive sum with slices</h1><p class="sub">hard · the top rung. A miss sends you back to rung 1.</p>
+<div class="file"><div class="path">sum.js · n is the length of nums</div><pre><span class="g">1</span><span class="kw">function</span> sum(nums) {
+<span class="g">2</span>  <span class="kw">if</span> (nums.length === <span class="num">0</span>) <span class="kw">return</span> <span class="num">0</span>;
+<span class="g">3</span>  <span class="kw">return</span> nums[<span class="num">0</span>] + sum(nums.slice(<span class="num">1</span>));
+<span class="g">4</span>}</pre></div>
+<div class="q"><span class="k">time</span><div class="opts"><button class="opt">O(1)</button><button class="opt">O(log n)</button><button class="opt sel">O(n)</button><button class="opt">O(n log n)</button><button class="opt">O(n<sup>2</sup>)</button><button class="opt">O(2<sup>n</sup>)</button></div>
+<span class="k">space</span><div class="opts"><button class="opt">O(1)</button><button class="opt">O(log n)</button><button class="opt sel">O(n)</button><button class="opt">O(n<sup>2</sup>)</button></div></div>
+<div class="act"><button class="btn">Check</button><span class="hint">enter to check</span></div>
+</main></body></html>

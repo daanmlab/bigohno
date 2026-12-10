@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept B3, missed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<div class="screen">
+<header class="status"><b>complexity</b><span class="name">trainer</span><span>session 0:41</span><span class="ladder">1 <span class="off">2 3 4 5 6</span> <span class="x">7</span></span></header>
+<main class="log">
+<section class="entry"><span class="t">21:04:12</span><div>
+<p class="head">rung 7/7 · Recursive sum with slices <span>· hard · n is the length of nums</span></p>
+<pre><span class="g">1</span><span class="kw">function</span> sum(nums) {
+<span class="g">2</span>  <span class="kw">if</span> (nums.length === <span class="num">0</span>) <span class="kw">return</span> <span class="num">0</span>;
+<span class="g">3</span>  <span class="kw">return</span> nums[<span class="num">0</span>] + sum(nums.slice(<span class="num">1</span>));
+<span class="g">4</span>}</pre>
+<p class="you">you answered <b>O(n)</b> time, <b>O(n)</b> space · it is <i>O(n²)</i> and <i>O(n²)</i></p>
+<div class="diag"><span class="e">error:</span> time is O(n²), not O(n)
+<span class="p">  |</span>
+<span class="p">3 |</span>   return nums[0] + sum(nums.slice(1));
+<span class="p">  |</span>                        <span class="c">^^^^^^^^^^^^^</span> <span class="br"> </span><span class="c lbl">copies n−1 elements, then n−2 … sum: n²/2</span>
+<span class="p">  |</span>
+<span class="e">error:</span> space is O(n²), not O(n)
+<span class="p">  =</span> <span class="n">note:</span> <span class="br"> </span><span class="lbl">all n frames are alive at once, each holding its copy</span>
+<span class="h">help:</span> <span class="br"> </span><span class="lbl">back to rung 1/7. Climb to 7 to try this one again.</span></div>
+</div></section>
+<section class="entry now"><span class="t">21:04:53</span><div>
+<p class="head">rung 1/7 · Sum of an array <span>· easy · n is the length of nums</span></p>
+<pre><span class="g">1</span><span class="kw">function</span> sum(nums) {
+<span class="g">2</span>  <span class="kw">let</span> total = <span class="num">0</span>;
+<span class="g">3</span>  <span class="kw">for</span> (<span class="kw">const</span> x <span class="kw">of</span> nums) {
+<span class="g">4</span>    total += x;
+<span class="g">5</span>  }
+<span class="g">6</span>  <span class="kw">return</span> total;
+<span class="g">7</span>}</pre>
+<div class="ans"><span class="k">time</span><button class="opt">O(1)</button><button class="opt">O(log n)</button><button class="opt">O(n)</button><button class="opt">O(n log n)</button><button class="opt">O(n<sup>2</sup>)</button><button class="opt">O(2<sup>n</sup>)</button><span class="sep"></span><span class="k">space</span><button class="opt">O(1)</button><button class="opt">O(log n)</button><button class="opt">O(n)</button><button class="opt">O(n<sup>2</sup>)</button><button class="btn">Check</button></div>
+</div></section>
+</main>
+<footer class="keys">1–6 time · shift+1–4 space · enter check · scroll up for the session</footer>
+</div></body></html>

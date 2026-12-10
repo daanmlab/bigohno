@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept B1, missed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<header class="status"><b>complexity</b><span class="name">trainer</span><div class="ladder"><span class="now"></span><span></span><span></span><span></span><span></span><span></span><span class="fail"></span><em>rung 1/7</em></div></header>
+<main class="wrap">
+<h1>Recursive sum with slices</h1><p class="sub">hard · the top rung.</p>
+<div class="file"><div class="path">sum.js · n is the length of nums</div><pre><span class="g">1</span><span class="kw">function</span> sum(nums) {
+<span class="g">2</span>  <span class="kw">if</span> (nums.length === <span class="num">0</span>) <span class="kw">return</span> <span class="num">0</span>;
+<span class="g">3</span>  <span class="kw">return</span> nums[<span class="num">0</span>] + sum(nums.slice(<span class="num">1</span>));
+<span class="g">4</span>}</pre></div>
+<div class="q"><span class="k">time</span><div class="opts"><button class="opt">O(1)</button><button class="opt">O(log n)</button><button class="opt wrong">O(n)</button><button class="opt">O(n log n)</button><button class="opt right">O(n<sup>2</sup>)</button><button class="opt">O(2<sup>n</sup>)</button></div>
+<span class="k">space</span><div class="opts"><button class="opt">O(1)</button><button class="opt">O(log n)</button><button class="opt wrong">O(n)</button><button class="opt right">O(n<sup>2</sup>)</button></div></div>
+<div class="diag"><span class="e">error:</span> time is O(n²), not O(n)
+<span class="p">  --></span> <span class="m">sum.js:3</span>
+<span class="p">   |</span>
+<span class="p"> 2 |</span><span class="code">   if (nums.length === 0) return 0;</span>
+<span class="p">   |</span>   <span class="c">--------------------------------</span><span class="br"> </span><span class="n lbl">base case after n calls</span>
+<span class="p"> 3 |</span><span class="code">   return nums[0] + sum(nums.slice(1));</span>
+<span class="p">   |</span>                    <span class="c">^^^^^^^^^^^^^</span><span class="br"> </span><span class="c lbl">copies n−1 elements, then n−2 … sum: n²/2</span>
+<span class="p">   |</span>
+<span class="e">error:</span> space is O(n²), not O(n)
+<span class="p">   =</span> <span class="n">note:</span><span class="br"> </span><span class="lbl">all n frames are alive at once, each holding its copy</span>
+<span class="h">help:</span> climb back from rung 1/7, Sum of an array</div>
+<div class="act"><button class="btn">Climb from rung 1</button><span class="hint">enter to continue</span></div>
+</main></body></html>
