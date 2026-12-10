@@ -9,8 +9,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { guess } from "../problems/index.js";
 
-// The one place the public address lives. Change it when the site moves to its own domain.
-export const SITE_URL = "https://carload-garment-durably.ngrok-free.dev/";
+// The one place the public address lives: the custom domain of the bigohno Worker.
+export const SITE_URL = "https://bigohno.dev/";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bigohno",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "routes": [
+    { "pattern": "bigohno.dev", "custom_domain": true },
+    { "pattern": "www.bigohno.dev", "custom_domain": true }
+  ]
+}

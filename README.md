@@ -9,7 +9,7 @@ A small static site for practising Big-O time and space complexity.
 - **Rewrite drill** (code name `change`, route `#/change`): rewrite a function to hit a target complexity. The site runs your code
   against test cases, compares it with a reference on large inputs, and measures how it grows.
 
-There is no build step and no backend.
+There is no backend. Local use needs no build step; the deploy copies the public files into `dist/`.
 
 ## Run it
 
@@ -22,6 +22,28 @@ The page loads problem files as ES modules, so it needs an HTTP server. Opening
 
 To share it from a machine without a public address, put a tunnel in front of the server, for
 example `ssh -R 80:localhost:8765 nokey@localhost.run` or `cloudflared tunnel --url http://localhost:8765`.
+
+## Hosting
+
+- Live at <https://bigohno.dev>. `www.bigohno.dev` answers with a 301 to the same path on `bigohno.dev`.
+- Host: a Cloudflare Worker named `bigohno` with static assets. `wrangler.jsonc` holds its config.
+  Both domains are custom domains of the Worker, so Cloudflare manages their DNS records and certificates.
+- Domain: `bigohno.dev`, registered at Cloudflare Registrar on the owner's Cloudflare account.
+  Its DNS zone is on the same account.
+- The ngrok URL is only a local preview of this machine. Do not share it.
+
+`worker/index.js` runs first on every request. It sends `www` to the apex domain and passes all
+other requests to the static assets. A path that is not in `dist/` gets a 404.
+
+`scripts/build-dist.mjs` copies only the public files into `dist/`: `index.html`, `app.js`,
+`styles.css`, `lib/`, `problems/`, `vendor/`, `assets/` and `p/`. Notes, concepts, scripts,
+`PRODUCT.md`, `DESIGN.md` and agent folders stay out. Build and redeploy in one command:
+
+```sh
+node scripts/share-pages.mjs && node scripts/build-dist.mjs && npx -y wrangler@4 deploy
+```
+
+Add a new public file or folder to the `PUBLIC` list in `scripts/build-dist.mjs`, or the deploy leaves it out.
 
 ## Routes
 
@@ -37,7 +59,7 @@ example `ssh -R 80:localhost:8765 nokey@localhost.run` or `cloudflared tunnel --
 Crawlers ignore the part after `#`, so those pages give each problem its own preview, then send
 the visitor on to `#/guess/<id>`. The share action after a solo hit or a clear of the hardest problem uses them.
 
-1. Change `SITE_URL` when the site moves to its own domain.
+1. Change `SITE_URL` when the public address changes. It is `https://bigohno.dev/` now.
 2. Run `node scripts/share-pages.mjs`.
 3. To redraw the 1200x630 card, edit `scripts/og-card.html` and run
    `CHROME=/path/to/chromium node scripts/og-image.mjs` (needs `playwright-core`).
@@ -106,6 +128,8 @@ for (const x of nums) {   @@ [n] Runs once per element.
 - `lib/engine.js`, `lib/worker.js`: instrumentation and the measurement run.
 - `lib/complexity.js`: classes, the curve fit and the annotation parser.
 - `problems/`: 19 guess problems and 9 change problems.
+- `scripts/build-dist.mjs`: copies the public files into `dist/` for the deploy.
+- `worker/index.js`, `wrangler.jsonc`: the `bigohno` Worker that serves `dist/`.
 - `vendor/`: CodeMirror 5 and acorn, vendored so the site works offline.
 - `docs/screenshots/`: screenshots of both modes: desktop, dark mode and mobile.
 - `DESIGN.md`: the visual system (ruled index cards in a cobalt card box).
