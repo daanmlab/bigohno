@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept C, question</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,400;75..112.5,600;75..112.5,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<div class="screen">
+<nav class="ticks" aria-label="Ladder"><span class="now">7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></nav>
+<main class="stage">
+<div class="code"><span class="d">function</span> <span class="w">sum</span>(nums) {
+  <span class="d">if</span> (nums.length === 0) <span class="d">return</span> 0;
+  <span class="d">return</span> nums[0] + <span class="w">sum</span>(nums.slice(1));
+}</div>
+<div class="byline"><h1>Recursive sum with slices</h1><p>rung 7 of 7 · hard · n is the length of nums</p></div>
+</main>
+<aside class="rail">
+<div class="group"><h2>time</h2><div class="stack row2"><button class="opt">O(1)</button><button class="opt">O(log n)</button><button class="opt sel">O(n)</button><button class="opt">O(n log n)</button><button class="opt">O(n<sup>2</sup>)</button><button class="opt">O(2<sup>n</sup>)</button></div></div>
+<div class="group"><h2>space</h2><div class="stack row2"><button class="opt">O(1)</button><button class="opt">O(log n)</button><button class="opt sel">O(n)</button><button class="opt">O(n<sup>2</sup>)</button></div></div>
+<button class="btn">Check</button>
+</aside>
+<div class="next"><b>miss, and you land here</b><span>rung 1 · Sum of an array</span></div>
+</div></body></html>

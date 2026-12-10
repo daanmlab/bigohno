@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Complexity trainer concepts</title>
+<style>
+  :root {
+    --bg: oklch(97% 0.003 250);
+    --ink: oklch(22% 0.01 260);
+    --muted: oklch(48% 0.01 260);
+    --rule: oklch(88% 0.006 260);
+    --card: oklch(99.5% 0 0);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font: 400 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: inherit; text-underline-offset: 3px; }
+  .wrap { max-width: 1480px; margin: 0 auto; padding: 40px 32px 64px; }
+  header h1 { font-size: 28px; letter-spacing: -0.02em; line-height: 1.2; }
+  header p { color: var(--muted); max-width: 78ch; margin-top: 10px; }
+  .brief { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 13px; color: var(--muted); }
+  .brief b { color: var(--ink); font-weight: 600; }
+  .hand { margin-top: 36px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; }
+  .concept { background: var(--card); border: 1px solid var(--rule); border-radius: 8px; padding: 22px 22px 24px; }
+  .concept h2 { font-size: 22px; letter-spacing: -0.01em; line-height: 1.2; }
+  .tag { display: inline-block; font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .pitch { margin-top: 12px; font-size: 16px; line-height: 1.45; }
+  .chips { display: flex; gap: 6px; margin-top: 16px; }
+  .chips i { width: 34px; height: 22px; border-radius: 3px; border: 1px solid oklch(0% 0 0 / 0.12); }
+  dl { margin-top: 16px; display: grid; grid-template-columns: 96px 1fr; gap: 8px 12px; font-size: 13.5px; }
+  dt { color: var(--muted); }
+  .shots { margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .shots figure { margin: 0; }
+  .shots .desk { grid-column: 1 / -1; }
+  .shots img { width: 100%; display: block; border: 1px solid var(--rule); border-radius: 4px; }
+  .shots .phones { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .live { margin-top: 14px; font-size: 13px; display: flex; gap: 16px; }
+  .rest { margin-top: 40px; border-top: 1px solid var(--rule); padding-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .rest h3 { font-size: 15px; margin-bottom: 8px; }
+  .rest li { font-size: 13.5px; color: var(--muted); margin: 0 0 6px 18px; }
+  .rest li b { color: var(--ink); font-weight: 600; }
+  .pick { margin-top: 32px; font-size: 15px; }
+  @media (max-width: 1100px) { .hand { grid-template-columns: 1fr; } .rest { grid-template-columns: 1fr; } }
+  @media (max-width: 600px) { .wrap { padding: 24px 16px 48px; } dl { grid-template-columns: 1fr; gap: 2px; } dd { margin-bottom: 8px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Three directions for the complexity trainer</h1>
+  <p>Each one opens straight on a hard problem (Recursive sum with slices), shows the expected miss, the line-by-line why, and the drop back to rung 1 of 7. All three keep the terminal feel as type, density and palette only: no window chrome, no prompt, no scanlines. Pick one; the build follows that one only.</p>
+  <div class="brief"><span><b>Entry:</b> one hard function, no home page</span><span><b>Miss:</b> back to the easiest rung, climb 7 rungs</span><span><b>Why:</b> after every answer, per line</span><span><b>Devices:</b> laptop and phone</span></div>
+</header>
+
+<section class="hand">
+  <article class="concept">
+    <h2>A. Rated exercises</h2>
+    <span class="tag">The roll</span>
+    <p class="pitch">Every rung carries a difficulty rating, 05 to 38. The rating is the biggest thing on screen. A miss turns 38 dark and sends you to 05, and the ladder reads upward, hardest on top.</p>
+    <div class="chips"><i style="background:oklch(27% 0.1 266)"></i><i style="background:oklch(22% 0.09 266)"></i><i style="background:oklch(94% 0.02 95)"></i><i style="background:oklch(89% 0.15 95)"></i><i style="background:oklch(74% 0.15 32)"></i><i style="background:oklch(82% 0.14 155)"></i></div>
+    <dl>
+      <dt>World</dt><dd>A saturated ultramarine field, bone text, one yellow for ratings, notes and the primary button. Azeret Mono throughout.</dd>
+      <dt>Signature</dt><dd>The two-digit rating and the ladder column of ratings. The why appears as notes in a margin column, beside each line.</dd>
+      <dt>Raised by</dt><dd>Labanotation: the future sits above, so the ladder is read upward. Exposure record: one seven-step yellow ramp is the only tonal scale. Botanical folio: every rung shows its code at the same size and baseline.</dd>
+      <dt>Risk</dt><dd>A full blue field is bold and can tire in long sessions. The ratings are a new scale that you must accept as meaningful.</dd>
+    </dl>
+    <div class="shots">
+      <figure class="desk"><a href="a/question.html"><img src="../docs/concepts/a-question-desktop.png" alt="Concept A, desktop, the hard problem with answers picked"></a><figcaption>Desktop: first viewport</figcaption></figure>
+      <figure class="desk"><a href="a/wrong.html"><img src="../docs/concepts/a-wrong-desktop.png" alt="Concept A, desktop, missed, notes beside each line, back to 05"></a><figcaption>Desktop: miss, why, back to 05</figcaption></figure>
+      <div class="phones">
+        <figure><img src="../docs/concepts/a-question-phone.png" alt="Concept A, phone, first viewport"><figcaption>Phone: first viewport</figcaption></figure>
+        <figure><img src="../docs/concepts/a-wrong-phone.png" alt="Concept A, phone, missed"><figcaption>Phone: miss</figcaption></figure>
+      </div>
+    </div>
+    <p class="live"><a href="a/question.html">Open question</a><a href="a/wrong.html">Open miss</a></p>
+  </article>
+
+  <article class="concept">
+    <h2>B. Diagnostics</h2>
+    <span class="tag">Impeccable’s pick</span>
+    <p class="pitch">Your answer is checked like code. A miss prints a compiler-style error that underlines the exact span that costs n², then a help line sends you back to rung 1.</p>
+    <div class="chips"><i style="background:oklch(97.5% 0.004 240)"></i><i style="background:oklch(22% 0.015 260)"></i><i style="background:oklch(52% 0.2 27)"></i><i style="background:oklch(48% 0.16 262)"></i><i style="background:oklch(48% 0.13 155)"></i><i style="background:oklch(45% 0.17 300)"></i></div>
+    <dl>
+      <dt>World</dt><dd>A cool paper-white ground, near-black ink, error red, note blue, help green. Geist Mono throughout. The ladder is a thin seven-cell bar in the status line.</dd>
+      <dt>Signature</dt><dd>Carets under the costly span, with the reason printed at the end of the caret line. The why reads like a diagnostic you already trust.</dd>
+      <dt>Raised by</dt><dd>Product marketing canon: red does one job, the error, and the page has no other strong colour.</dd>
+      <dt>Risk</dt><dd>The most familiar of the three: it reads like every developer tool. Span underlines need a column range per note in the problem data (it falls back to the whole line). On a phone the diagnostic pushes the button below the fold.</dd>
+    </dl>
+    <div class="shots">
+      <figure class="desk"><a href="b/question.html"><img src="../docs/concepts/b-question-desktop.png" alt="Concept B, desktop, the hard problem with answers picked"></a><figcaption>Desktop: first viewport</figcaption></figure>
+      <figure class="desk"><a href="b/wrong.html"><img src="../docs/concepts/b-wrong-desktop.png" alt="Concept B, desktop, compiler-style error under the code"></a><figcaption>Desktop: miss, why, back to rung 1</figcaption></figure>
+      <div class="phones">
+        <figure><img src="../docs/concepts/b-question-phone.png" alt="Concept B, phone, first viewport"><figcaption>Phone: first viewport</figcaption></figure>
+        <figure><img src="../docs/concepts/b-wrong-phone.png" alt="Concept B, phone, missed"><figcaption>Phone: miss</figcaption></figure>
+      </div>
+    </div>
+    <p class="live"><a href="b/question.html">Open question</a><a href="b/wrong.html">Open miss</a></p>
+  </article>
+
+  <article class="concept">
+    <h2>C. One function owns the screen</h2>
+    <span class="tag">Challenger · vertical feed surface · competitive on clarity</span>
+    <p class="pitch">The function fills the screen at display size and the answers stack in a rail. The easy rung waits one snap below: miss, and it rises to take the screen.</p>
+    <div class="chips"><i style="background:oklch(15% 0.006 260)"></i><i style="background:oklch(20% 0.008 260)"></i><i style="background:oklch(97% 0 0)"></i><i style="background:oklch(70% 0.01 260)"></i><i style="background:oklch(69% 0.19 27)"></i><i style="background:oklch(80% 0.15 152)"></i></div>
+    <dl>
+      <dt>World</dt><dd>Near-black ground, white as the only interface colour, red and green for grading only. Martian Mono, slightly narrow.</dd>
+      <dt>Signature</dt><dd>The next screen peeks at the bottom edge, so the stakes are visible before you answer. On a miss it rises, then the screen snaps to rung 1.</dd>
+      <dt>Raised by</dt><dd>Its own source: one item at a time, a hard snap between complete states, nothing half-scrolled.</dd>
+      <dt>Risk</dt><dd>Closest to the dark-editor default. White-only can feel stark. Long functions (merge sort) will not fit at display size and must shrink or scroll.</dd>
+    </dl>
+    <div class="shots">
+      <figure class="desk"><a href="c/question.html"><img src="../docs/concepts/c-question-desktop.png" alt="Concept C, desktop, the hard problem at display size"></a><figcaption>Desktop: first viewport</figcaption></figure>
+      <figure class="desk"><a href="c/wrong.html"><img src="../docs/concepts/c-wrong-desktop.png" alt="Concept C, desktop, missed, notes under each line, rung 1 rising"></a><figcaption>Desktop: miss, why, rung 1 rises</figcaption></figure>
+      <div class="phones">
+        <figure><img src="../docs/concepts/c-question-phone.png" alt="Concept C, phone, first viewport"><figcaption>Phone: first viewport</figcaption></figure>
+        <figure><img src="../docs/concepts/c-wrong-phone.png" alt="Concept C, phone, missed"><figcaption>Phone: miss</figcaption></figure>
+      </div>
+    </div>
+    <p class="live"><a href="c/question.html">Open question</a><a href="c/wrong.html">Open miss</a></p>
+  </article>
+</section>
+
+<section class="rest">
+  <div>
+    <h3>Dealt and declined</h3>
+    <ul>
+      <li><b>Botanical folio</b>: one plant at fixed scale through its seasons. Declined on both axes. A kept its fixed scale per rung.</li>
+      <li><b>Labanotation score</b>: a vertical staff read upward. Declined on both axes. A kept the upward ladder.</li>
+      <li><b>Darkroom exposure record</b>: an eleven-step zone ramp. Declined on both axes. A kept one tonal ramp.</li>
+      <li><b>Monochrome product marketing</b>: one accent, used rarely. Declined on both axes. B kept red for one job.</li>
+      <li><b>Jet-age ticket wallet</b>: cancelled coupons. Declined: it was the old index-card world’s donor and reads as costume.</li>
+    </ul>
+  </div>
+  <div>
+    <h3>Other doors</h3>
+    <ul>
+      <li><b>The category standard</b>: a coding-practice layout played straight (problem on the left, code on the right, tabs). Available if none of the three fits.</li>
+      <li><b>Re-roll</b>: a fresh hand of three, plain, safer or bolder. Say which, and add a one-line steer if you like.</li>
+    </ul>
+  </div>
+</section>
+<p class="pick">To choose, reply with A, B or C (or a steer). The line-by-line why, the ladder of seven rungs and the change drill as a later rung are the same in all three.</p>
+</div>
+</body>
+</html>

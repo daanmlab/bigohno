@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept A, missed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head>
+<body><div class="app">
+<aside class="ladder">
+  <div class="brand"><b>complexity</b> trainer</div>
+  <ol class="rungs">
+    <li class="rung missed"><span class="r">38</span>Recursive sum with slices</li>
+    <li class="rung"><span class="r">32</span>Unique values, hidden loop</li>
+    <li class="rung"><span class="r">24</span>Merge sort</li>
+    <li class="rung"><span class="r">18</span>Binary search</li>
+    <li class="rung"><span class="r">12</span>Duplicate check, the slow way</li>
+    <li class="rung"><span class="r">08</span>Reversed copy</li>
+    <li class="rung now"><span class="r">05</span>Sum of an array</li>
+  </ol>
+  <p class="foot">Six rungs back to 38.</p>
+</aside>
+<div class="phone-ladder"><span><b style="color:var(--text)">complexity</b></span>
+  <span class="steps"><i class="now">05</i><i class="off">08</i><i class="off">12</i><i class="off">18</i><i class="off">24</i><i class="off">32</i><i class="missed">38</i></span></div>
+<main class="main">
+  <div class="head"><span class="big reset">38</span><div><h1 class="title">Recursive sum with slices</h1><p class="meta">missed · back to 05</p></div></div>
+  <p class="n">n is the length of nums.</p>
+  <div class="code">
+    <div class="line"><div class="src"><span class="ln">1</span><span><span class="kw">function</span> <span class="fn">sum</span>(nums) {</span></div><div class="note empty">.</div></div>
+    <div class="line"><div class="src"><span class="ln">2</span><span>  <span class="kw">if</span> (nums.length === <span class="num">0</span>) <span class="kw">return</span> <span class="num">0</span>;</span></div><div class="note">Base case after n calls.</div></div>
+    <div class="line"><div class="src"><span class="ln">3</span><span>  <span class="kw">return</span> nums[<span class="num">0</span>] + <span class="fn">sum</span>(nums.slice(<span class="num">1</span>));</span></div><div class="note">slice(1) copies n−1 elements, then n−2 … Sum of copies: n²/2.</div></div>
+    <div class="line"><div class="src"><span class="ln">4</span><span>}</span></div><div class="note">All n frames are alive at once, each holding its copy: O(n²) space.</div></div>
+  </div>
+  <div class="answers">
+    <span class="k">time</span><div class="opts"><button class="opt">O(1)</button><button class="opt">O(log n)</button><button class="opt wrong">O(n)</button><button class="opt">O(n log n)</button><button class="opt right">O(n<sup>2</sup>)</button><button class="opt">O(2<sup>n</sup>)</button></div>
+    <span class="k">space</span><div class="opts"><button class="opt">O(1)</button><button class="opt">O(log n)</button><button class="opt wrong">O(n)</button><button class="opt right">O(n<sup>2</sup>)</button></div>
+  </div>
+  <p class="verdict"><span class="x">Missed both.</span> There are n calls, but each one copies the rest of the array.</p>
+  <div class="act"><button class="btn">Climb from 05: Sum of an array</button><span class="hint">Enter continues</span></div>
+</main></div></body></html>

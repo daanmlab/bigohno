@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept C, missed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,400;75..112.5,600;75..112.5,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<div class="screen">
+<nav class="ticks" aria-label="Ladder"><span class="missed">7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span class="now">1</span></nav>
+<main class="stage">
+<div class="code"><span class="d">function</span> <span class="w">sum</span>(nums) {
+  <span class="d">if</span> (nums.length === 0) <span class="d">return</span> 0;<span class="why">Base case after n calls.</span>  <span class="d">return</span> nums[0] + <span class="w">sum</span>(nums.slice(1));<span class="why">slice(1) copies n−1 elements, then n−2 … Sum of copies: n²/2.</span>}<span class="why">All n frames are alive at once, each holding its copy: O(n²) space.</span></div>
+<div class="byline hide-phone"><h1>Recursive sum with slices</h1><p>rung 7 of 7 · hard · n is the length of nums</p></div>
+</main>
+<aside class="rail">
+<p class="verdict">Missed. Back to rung 1.<span>n calls, and each one copies the rest.</span></p>
+<div class="group"><h2>time</h2><div class="stack row2"><button class="opt">O(1)</button><button class="opt">O(log n)</button><button class="opt wrong">O(n)</button><button class="opt">O(n log n)</button><button class="opt right">O(n<sup>2</sup>)</button><button class="opt">O(2<sup>n</sup>)</button></div></div>
+<div class="group"><h2>space</h2><div class="stack row2"><button class="opt">O(1)</button><button class="opt">O(log n)</button><button class="opt wrong">O(n)</button><button class="opt right">O(n<sup>2</sup>)</button></div></div>
+<button class="btn">Snap to rung 1</button>
+</aside>
+<div class="next up"><span>rung 1 of 7 · easy · Sum of an array</span><pre>function sum(nums) {
+  let total = 0;</pre></div>
+</div></body></html>
