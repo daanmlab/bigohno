@@ -2,14 +2,54 @@ import { guess as guessIds, change as changeIds, ladder as ladderIds } from "./p
 import { CLASSES, byId, html as cxHtml, classify, rank, parseAnnotated, stripMarkers } from "./lib/complexity.js";
 
 // ---------- data ----------
-const problems = { guess: [], change: [] };
+// Problems load on demand: the ladder needs one file to paint, the rest load when the browser is idle.
+const problems = { change: [] };
 const guessById = new Map();
 const RUNGS = ladderIds.length;
+const loaded = new Map();
+function loadOne(dir, id) {
+  const key = dir + "/" + id;
+  if (!loaded.has(key)) {
+    loaded.set(key, import(`./problems/${dir}/${id}.js`).then((m) => {
+      if (dir === "guess") guessById.set(id, m.default);
+      return m.default;
+    }));
+  }
+  return loaded.get(key);
+}
+const loadAll = (dir, ids) => Promise.all(ids.map((id) => loadOne(dir, id)));
+const whenIdle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 300));
 
-async function loadProblems() {
-  const load = (dir, ids) => Promise.all(ids.map((id) => import(`./problems/${dir}/${id}.js`).then((m) => m.default)));
-  [problems.guess, problems.change] = await Promise.all([load("guess", guessIds), load("change", changeIds)]);
-  problems.guess.forEach((p) => guessById.set(p.id, p));
+// CodeMirror loads after the first paint. The ladder shows plain code at once and dims the
+// keywords when the highlighter arrives; the rewrite drill waits for the editor.
+const script = (src) => new Promise((ok, fail) => {
+  const s = document.createElement("script");
+  s.src = src;
+  s.onload = ok;
+  s.onerror = () => fail(new Error(`${src} failed to load`));
+  document.head.append(s);
+});
+let codeMirror = null;
+function loadCodeMirror() {
+  if (!codeMirror) {
+    const cm = "vendor/codemirror/";
+    codeMirror = script(cm + "codemirror.min.js").then(() => Promise.all(["javascript", "python", "runmode"].map((f) => script(cm + f + ".min.js"))));
+  }
+  return codeMirror;
+}
+// The rewrite drill's editor add-ons and stylesheet load only when the drill opens.
+let editorAssets = null;
+function loadEditorAssets() {
+  if (editorAssets) return editorAssets;
+  const css = new Promise((ok) => {
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = "vendor/codemirror/codemirror.min.css";
+    l.onload = l.onerror = ok;
+    document.head.prepend(l);
+  });
+  editorAssets = Promise.all([css, loadCodeMirror().then(() => Promise.all([script("vendor/codemirror/matchbrackets.min.js"), script("vendor/codemirror/closebrackets.min.js")]))]);
+  return editorAssets;
 }
 const rungOf = (id) => ladderIds.findIndex((r) => r.includes(id));
 
@@ -26,8 +66,13 @@ const store = {
   },
 };
 
-// Ladder state: the rung (0-based), the problem on screen, and the last problem used per rung.
-const climb = Object.assign({ rung: RUNGS - 1, id: ladderIds[RUNGS - 1][0], last: {} }, store.get("climb", {}));
+// Ladder state: the rung (0-based), the problem on screen, the last problem used per rung, and
+// whether this viewer has answered the opener. A first visit opens on one hard function with no
+// ladder on screen; the ladder then starts at rung 1. A saved climb from before the opener counts
+// as opened.
+const OPENER = ladderIds[RUNGS - 1][0];
+const saved = store.get("climb", null);
+const climb = Object.assign({ rung: 0, id: ladderIds[0][0], last: {}, opened: false }, saved, saved && saved.opened === undefined ? { opened: true } : {});
 const saveClimb = () => store.set("climb", climb);
 function pickOnRung(rung, avoid) {
   const pool = ladderIds[rung];
@@ -50,6 +95,9 @@ const label = (id) => (byId[id] ? byId[id].label : id);
 const shortLabel = (id) => label(id).replace(/^O\((.*)\)$/, "$1");
 const params = new URLSearchParams(location.search);
 const noMotion = params.has("pick");
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const scrollBehavior = () => (reducedMotion() ? "auto" : "smooth");
+const isPhone = () => window.matchMedia("(max-width: 760px)").matches;
 
 // ---------- growth curves ----------
 // Each class drawn over n = 1..16. Choices normalise each curve on its own, so the shape shows.
@@ -98,6 +146,7 @@ function comparePlot(dim, truth, pick) {
 
 // ---------- syntax highlighting ----------
 function highlightLines(code, lang) {
+  if (!(window.CodeMirror && window.CodeMirror.runMode)) return code.split("\n").map(esc);
   const lines = [[]];
   window.CodeMirror.runMode(code, lang === "python" ? "python" : "javascript", (text, style) => {
     text.split("\n").forEach((part, i) => {
@@ -123,7 +172,11 @@ function renderCode(src, lang, reveal) {
   let k = 0;
   lines.forEach((l, i) => {
     const ind = l.code.match(/^ */)[0].length;
-    el.append(h(`<div class="row" style="--ind:${ind}"><span class="no">${i + 1}</span><span class="src">${hl[i] || " "}</span></div>`));
+    // A note on an empty last line (Python has no closing brace) is about the whole function:
+    // print it under the last line instead of a numbered blank row.
+    const trailing = !l.code.trim() && i === lines.length - 1;
+    if (!trailing) el.append(h(`<div class="row" style="--ind:${ind}"><span class="no">${i + 1}</span><span class="src">${hl[i] || " "}</span></div>`));
+    else if (!reveal) return;
     if (reveal && l.note) {
       const m = mult[i] ? `<span class="mult">×${esc(mult[i])}</span>` : "";
       const tone = isCostly(l.note, !!mult[i]) ? "cost" : "ctx";
@@ -147,15 +200,17 @@ function measureCh() {
 }
 // Scale the code to the stage: as large as the width allows, never above 30px, never
 // below a floor. Under the floor it wraps with a hanging indent instead of overflowing.
-function fitCode(codeEl, stage) {
-  if (!codeEl || !stage) return;
+// The document scrolls, so the height comes from the viewport less the status line and, on a
+// phone, the bottom sheet (measured before the answer, so the size does not change after it).
+function fitCode(codeEl, reserve = 0) {
+  if (!codeEl) return;
   if (!chRatio) measureCh();
-  const phone = window.matchMedia("(max-width: 760px)").matches;
+  const phone = isPhone();
   const avail = codeEl.parentElement.clientWidth;
   const cols = +codeEl.dataset.cols + 3.5;
   let fs = avail / (cols * chRatio);
   const rows = +codeEl.dataset.rows;
-  const height = stage.clientHeight - 150;
+  const height = window.innerHeight - $(".status").offsetHeight - reserve - 150;
   if (height > 120) fs = Math.min(fs, height / (rows * 1.7));
   // Same size before and after an answer; the stage scrolls when the diagnostic is long.
   fs = Math.max(phone ? 12 : Math.min(20, avail / (cols * chRatio)), Math.min(phone ? 17 : 30, fs));
@@ -165,13 +220,15 @@ let fitters = [];
 window.addEventListener("resize", () => fitters.forEach((f) => f()));
 
 // ---------- status line ----------
-function renderStatus({ path, rung, mark, lang, onLang }) {
+function renderStatus({ path, rung, mark, lang, onLang, note }) {
   document.querySelectorAll(".paths a").forEach((a) => {
     if (a.dataset.path === path) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
   const end = $("#status-end");
+  const focusedLang = end.contains(document.activeElement) ? document.activeElement.dataset.lang : null;
   end.innerHTML = "";
+  if (note) end.append(h(`<span class="lang-note">${esc(note)}</span>`));
   if (onLang) {
     const seg = h(`<div class="seg" role="group" aria-label="Language"><button type="button" data-lang="js">JS</button><button type="button" data-lang="python">Python</button></div>`);
     seg.querySelectorAll("button").forEach((b) => {
@@ -179,6 +236,7 @@ function renderStatus({ path, rung, mark, lang, onLang }) {
       b.onclick = () => onLang(b.dataset.lang);
     });
     end.append(seg);
+    if (focusedLang) seg.querySelector(`[data-lang="${focusedLang}"]`)?.focus();
   }
   if (rung != null) {
     const segs = ladderIds.map((_, i) => {
@@ -192,17 +250,25 @@ function renderStatus({ path, rung, mark, lang, onLang }) {
 }
 
 // ---------- ladder drill ----------
-function renderLadder(p, rung) {
+// One screen serves two modes. "ladder": a problem on the current rung, with the ladder in the
+// status line. "solo": one problem with no ladder on screen: the opener on a first visit, or a
+// shared problem link. A solo answer never moves a returning viewer's climb.
+let focusOnMount = false;
+function renderLadder(p, rung, mode = "ladder") {
+  const solo = mode === "solo";
+  const opener = solo && !climb.opened;
   let lang = store.get("lang", "js");
   if (!p.code[lang]) lang = "js";
   const pick = { time: null, space: null };
   let checked = false;
   let result = null;
+  let armedAt = 0;
+  let railH = 0;
 
-  const root = h(`<div class="screen">
-    <section class="stage" aria-label="Function">
+  const root = h(`<div class="screen${solo ? " solo" : ""}">
+    <section class="stage" aria-labelledby="problem-title">
       <div class="stage-inner">
-        <div class="title-row"><p class="title"><b>${esc(p.title)}</b> · ${esc(p.difficulty)} · <i>${esc(p.n)}</i></p>
+        <div class="title-row"><h1 class="title" id="problem-title" tabindex="-1"><b>${esc(p.title)}</b> · ${esc(p.difficulty)} · <i>${esc(p.n)}</i></h1>
         <div class="seg lang-inline" role="group" aria-label="Language"><button type="button" data-lang="js">JS</button><button type="button" data-lang="python">Py</button></div></div>
         <div class="code-slot"></div>
         <div class="diag-slot" aria-live="polite"></div>
@@ -215,67 +281,112 @@ function renderLadder(p, rung) {
       <p class="graded"></p>
       <button class="btn" type="button" data-act="check" disabled>Check <span class="kbd">enter</span></button>
       <p class="hint">pick one time and one space class</p>
+      <p class="hint kbd-hint">keys: 1–9 pick, arrows move, enter checks</p>
     </aside>
   </div>`);
 
   const stage = $(".stage", root);
+  const rail = $(".rail", root);
   const slot = $(".code-slot", root);
   let codeEl;
+  // ---- the "more below" strip ----
+  let more = null;
+  let seen = null;
+  function placeMore() {
+    if (!more) return;
+    const sh = sheetSticky() ? rail.offsetHeight : 0;
+    more.style.setProperty("--sheet-h", sh + "px");
+    // Tuck the strip a few pixels under the sheet so sub-pixel rounding never leaves a gap.
+    more.style.setProperty("--tuck", sh ? "6px" : "0px");
+    if (seen) seen.disconnect();
+    const target = $(".diag .help-line", root);
+    if (!target || !("IntersectionObserver" in window)) return;
+    seen = new IntersectionObserver(([e]) => more.classList.toggle("gone", e.isIntersecting), { rootMargin: `0px 0px -${sh + 8}px 0px` });
+    seen.observe(target);
+  }
+
+  const sheetSticky = () => isPhone() && getComputedStyle(rail).position === "sticky";
+  const reserve = () => {
+    if (!checked) railH = sheetSticky() ? rail.offsetHeight : 0;
+    return railH;
+  };
   const draw = () => {
     codeEl = renderCode(p.code[lang], lang, checked ? (result.both ? "hit" : "miss") : null);
     slot.replaceChildren(codeEl);
     fit();
   };
-  const fit = () => fitCode(codeEl, stage);
+  const fit = () => { fitCode(codeEl, reserve()); placeMore(); };
   fitters = [fit];
-  root._afterMount = () => { measureCh(); fit(); document.fonts && document.fonts.ready.then(() => { measureCh(); fit(); }); };
+  const plain = !(window.CodeMirror && window.CodeMirror.runMode);
+  root._afterMount = () => {
+    measureCh(); fit();
+    document.fonts && document.fonts.ready.then(() => { measureCh(); fit(); });
+    if (plain) loadCodeMirror().then(() => { if (current === root) draw(); });
+  };
 
+  const setLang = (l) => { lang = l; store.set("lang", l); draw(); status(); syncInline(); };
   const status = () => renderStatus({
-    path: "ladder",
-    rung: checked ? result.next : rung,
-    mark: checked ? { at: rung, kind: result.both ? "up" : "fail" } : null,
+    path: solo ? null : "ladder",
+    rung: solo ? null : checked ? result.next : rung,
+    mark: checked && !solo ? { at: rung, kind: result.both ? "up" : "fail" } : null,
     lang,
-    onLang: (l) => { lang = l; store.set("lang", l); draw(); status(); $(".lang-inline", root)?.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === l)); },
+    onLang: setLang,
   });
-  status();
-  draw();
   const inline = $(".lang-inline", root);
   const syncInline = () => inline.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === lang));
-  inline.querySelectorAll("button").forEach((b) => { b.onclick = () => { lang = b.dataset.lang; store.set("lang", lang); draw(); status(); syncInline(); }; });
+  inline.querySelectorAll("button").forEach((b) => { b.onclick = () => setLang(b.dataset.lang); });
+  status();
+  draw();
   syncInline();
 
+  // ---- choosing ----
   const btn = $('[data-act="check"]', root);
   const hint = $(".hint", root);
+  const boxes = { time: $('[data-q="time"]', root), space: $('[data-q="space"]', root) };
+  function choose(q, b) {
+    if (checked) return;
+    pick[q] = b.dataset.id;
+    boxes[q].querySelectorAll(".choice").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    btn.disabled = !(pick.time && pick.space);
+    hint.textContent = pick.time && pick.space ? "" : pick.time ? "now pick a space class" : pick.space ? "now pick a time class" : "pick one time and one space class";
+  }
   for (const q of ["time", "space"]) {
-    const box = $(`[data-q="${q}"]`, root);
     for (const c of CLASSES) {
       const b = h(`<button type="button" class="choice" aria-pressed="false" data-id="${c.id}" aria-label="${esc(c.label)}">${choiceCurve(c.id)}<span class="full">${c.html}</span><span class="short">${c.html.replace(/^O\((.*)\)$/, "$1")}</span></button>`);
-      b.onclick = () => {
-        if (checked) return;
-        pick[q] = c.id;
-        box.querySelectorAll(".choice").forEach((x) => x.setAttribute("aria-pressed", x === b));
-        btn.disabled = !(pick.time && pick.space);
-        hint.textContent = pick.time && pick.space ? "" : pick.time ? "now pick a space class" : pick.space ? "now pick a time class" : "pick one time and one space class";
-      };
-      box.append(b);
+      b.onclick = () => choose(q, b);
+      boxes[q].append(b);
     }
   }
+  // After a time pick by key, focus moves on to the space group so the next key answers it.
+  const focusNextGroup = (q, index) => {
+    if (q === "time" && !pick.space) boxes.space.children[index].focus();
+  };
 
-  function check() {
+  // ---- checking ----
+  async function check() {
     if (checked || !(pick.time && pick.space)) return;
     const ok = { time: pick.time === p.time, space: pick.space === p.space };
     const both = ok.time && ok.space;
-    const top = rung === RUNGS - 1;
-    const next = both ? Math.min(rung + 1, RUNGS - 1) : 0;
+    const top = !solo && rung === RUNGS - 1;
+    // Solo: the opener starts the ladder at rung 1; a shared link returns to the saved rung.
+    // Ladder: a right answer moves up one rung, a miss moves down one, never below rung 1.
+    const next = solo ? (opener ? 0 : climb.rung) : both ? Math.min(rung + 1, RUNGS - 1) : Math.max(rung - 1, 0);
     result = { ok, both, next, cleared: both && top };
     checked = true;
-    climb.rung = next;
-    climb.id = pickOnRung(next, p.id);
+    armedAt = performance.now() + 700;
+    climb.opened = true;
+    if (!solo || opener) {
+      climb.rung = next;
+      climb.id = pickOnRung(next, p.id);
+    }
     saveClimb();
+    // The address bar leaves the problem link once the answer is in, so a reload does not replay it.
+    if (/^#\/guess\//.test(location.hash)) history.replaceState(null, "", location.pathname + location.search + "#/ladder");
+    const nextP = await loadOne("guess", climb.id);
 
     root.classList.add("checked");
     for (const q of ["time", "space"]) {
-      $(`[data-q="${q}"]`, root).querySelectorAll(".choice").forEach((b) => {
+      boxes[q].querySelectorAll(".choice").forEach((b) => {
         b.disabled = true;
         b.setAttribute("aria-pressed", "false");
         if (b.dataset.id === p[q]) b.classList.add("is-correct");
@@ -288,43 +399,96 @@ function renderLadder(p, rung) {
     const line = (q) => ok[q]
       ? `<p><span class="k ok">ok:</span> ${q} is ${cxHtml(p[q])}</p>`
       : `<p><span class="k e">error:</span> ${q} is ${cxHtml(p[q])}, not ${cxHtml(pick[q])}</p>`;
-    const nextP = guessById.get(climb.id);
-    const help = result.cleared
-      ? `you cleared rung ${RUNGS}. Continue for another hard one, or open the <a href="#/change">change drill</a>.`
-      : both ? `up to rung ${next + 1}/${RUNGS}, <b>${esc(nextP.title)}</b>.`
-      : top ? `back to rung 1/${RUNGS}, <b>${esc(nextP.title)}</b>. Climb to ${RUNGS} to try a hard one again.`
-      : `back to rung 1/${RUNGS}, <b>${esc(nextP.title)}</b>.`;
-    const diag = h(`<div class="diag" style="--k:${codeEl.dataset.notes}">
+    const at = `rung ${next + 1}/${RUNGS}, <b>${esc(nextP.title)}</b>`;
+    const rules = "Each right answer moves you up one rung; a miss moves you down one.";
+    const help = opener
+      ? (both ? `the ladder starts at ${at}. ${rules}` : `start the ladder at ${at}. ${rules}`)
+      : solo ? `back to ${at}.`
+      : result.cleared ? `you cleared rung ${RUNGS}. Continue for another hard one, or open the <a href="#/change">rewrite drill</a>.`
+      : both ? `up to ${at}.`
+      : next === rung ? `stay on ${at}.`
+      : `down to ${at}.`;
+    const diag = h(`<div class="diag" tabindex="-1" style="--k:${codeEl.dataset.notes}">
       ${line("time")}${line("space")}
       <p class="sub"><span class="n">= note:</span> ${esc(p.summary)}</p>
       <div class="plots">${comparePlot("time", p.time, ok.time ? null : pick.time)}${comparePlot("space", p.space, ok.space ? null : pick.space)}</div>
-      <p><span class="k h">help:</span> ${help}</p>
+      <p class="help-line"><span class="k h">help:</span> ${help}</p>
     </div>`);
     $(".diag-slot", root).replaceChildren(diag);
-    fit();
 
-    const head = both ? (result.cleared ? "Cleared the top rung." : "Both right. Up one rung.") : ok.time ? "Space missed. Back to rung 1." : ok.space ? "Time missed. Back to rung 1." : "Missed. Back to rung 1.";
+    const missed = ok.time ? "Space missed." : ok.space ? "Time missed." : "Missed.";
+    const head = opener
+      ? (both ? "Right. Most people miss this one." : "Most people miss this one. Start from the beginning.")
+      : solo ? (both ? "Both right." : missed)
+      : both ? (result.cleared ? "Cleared the top rung." : "Both right. Up one rung.")
+      : next === rung ? `${missed} Stay on rung 1.` : `${missed} Down to rung ${next + 1}.`;
     $(".verdict-slot", root).replaceChildren(h(`<p class="verdict ${both ? "hit" : "miss"}" role="status">${head}</p>`));
     const g = (q) => ok[q] ? `${q} <b class="ok">${esc(label(p[q]))}</b>` : `${q} <b class="e">${esc(label(pick[q]))}</b> → <b class="ok">${esc(label(p[q]))}</b>`;
     $(".graded", root).innerHTML = `${g("time")} · ${g("space")}<br>next: <b class="nx">${esc(nextP.title)}</b>, rung ${next + 1}/${RUNGS}`;
-    const cont = h(`<a class="btn" href="#/" data-act="continue">${both ? `Up to rung ${next + 1}` : "Climb from rung 1"} <span class="kbd">enter</span></a>`);
-    if (result.cleared) cont.innerHTML = `Another hard one <span class="kbd">enter</span>`;
-    cont.onclick = (e) => { e.preventDefault(); goLadder(); };
+    const contLabel = opener ? "Start at rung 1" : solo ? `Back to rung ${next + 1}` : result.cleared ? "Another hard one" : both ? `Up to rung ${next + 1}` : `Continue on rung ${next + 1}`;
+    const cont = h(`<a class="btn" href="#/ladder" data-act="continue">${contLabel} <span class="kbd">enter</span></a>`);
+    // A keyboard Enter right after Check would skip the diagnosis; ignore it for a moment.
+    cont.onclick = (e) => { e.preventDefault(); if (e.detail === 0 && performance.now() < armedAt) return; goLadder(); };
     btn.replaceWith(cont);
-    hint.textContent = "";
+    $(".kbd-hint", root)?.remove();
+    hint.remove();
+    if (both && (solo || result.cleared)) cont.after(shareBlock(p, opener || result.cleared));
+
+    more = h(`<button type="button" class="more"><span><b>Summary and growth curves below</b></span><span class="kbd">page down</span></button>`);
+    more.onclick = () => { diag.scrollIntoView({ behavior: scrollBehavior(), block: "start" }); diag.focus({ preventScroll: true }); };
+    stage.append(more);
     status();
+    fit();
     cont.focus({ preventScroll: true });
-    if (window.matchMedia("(max-width: 760px)").matches) stage.scrollTop = 0;
   }
   btn.onclick = check;
+
   root._onKey = (e) => {
-    // Enter checks even while a choice has focus; other buttons and links keep their own Enter.
-    if (e.key !== "Enter" || (e.target.closest("a, button") && !e.target.closest(".choice"))) return;
+    const choice = e.target.closest(".choice");
+    if (checked) {
+      // The focused Continue link takes its own Enter; elsewhere Enter continues.
+      if (e.key !== "Enter" || e.target.closest("a, button")) return;
+      e.preventDefault();
+      if (!e.repeat && performance.now() >= armedAt) goLadder();
+      return;
+    }
+    if (/^[1-9]$/.test(e.key)) {
+      const q = choice ? choice.parentElement.dataset.q : !pick.time ? "time" : !pick.space ? "space" : "time";
+      const b = boxes[q].children[+e.key - 1];
+      e.preventDefault();
+      choose(q, b);
+      b.focus();
+      focusNextGroup(q, +e.key - 1);
+      return;
+    }
+    if (choice && e.key.startsWith("Arrow")) {
+      const box = choice.parentElement;
+      const all = [...box.children];
+      const cols = getComputedStyle(box).gridTemplateColumns.split(" ").length;
+      const i = all.indexOf(choice);
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key];
+      const j = i + step;
+      e.preventDefault();
+      if (j >= 0 && j < all.length) all[j].focus();
+      else if (e.key === "ArrowDown" && box.dataset.q === "time") boxes.space.children[i % cols].focus();
+      else if (e.key === "ArrowUp" && box.dataset.q === "space") boxes.time.children[all.length - cols + (i % cols)].focus();
+      return;
+    }
+    if (e.key !== "Enter" || e.repeat) return;
+    if (choice && choice.getAttribute("aria-pressed") !== "true") {
+      // Enter on a choice picks it, like Space; Enter on the picked choice checks.
+      e.preventDefault();
+      const q = choice.parentElement.dataset.q;
+      choose(q, choice);
+      focusNextGroup(q, [...choice.parentElement.children].indexOf(choice));
+      return;
+    }
+    if (e.target.closest("a, button") && !choice) return;
     e.preventDefault();
-    if (!checked) check(); else goLadder();
+    check();
   };
 
-  // Deep link for screenshots and sharing a state: ?pick=n2,n2 answers on load.
+  // Deep link for screenshots: ?pick=n2,n2 answers on load.
   const pre = params.get("pick");
   if (pre) {
     const [t, s] = pre.split(",");
@@ -333,30 +497,66 @@ function renderLadder(p, rung) {
       $(`[data-q="time"] [data-id="${t}"]`, root)?.click();
       $(`[data-q="space"] [data-id="${s}"]`, root)?.click();
       check();
-      fit();
     })(root._afterMount);
   }
   return root;
 }
 
+// Share a problem by its own link. The link opens the problem on its own, with no ladder.
+function shareBlock(p, boast) {
+  const url = new URL(`p/${p.id}/`, location.href.replace(/[?#].*$/, "")).href;
+  const text = boast
+    ? `Most people miss this one. ${p.title}: can you name its time and space cost?`
+    : `${p.title}: can you name its time and space cost?`;
+  const box = h(`<div class="share"><button type="button" class="btn quiet" data-act="share">Share this problem</button><p class="hint" aria-live="polite"></p></div>`);
+  const note = $(".hint", box);
+  $("button", box).onclick = async () => {
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    if (coarse && navigator.share) {
+      try { await navigator.share({ title: "Complexity Trainer", text, url }); return; } catch (err) { if (err.name === "AbortError") return; }
+    }
+    try {
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      note.textContent = "Link copied.";
+    } catch {
+      note.textContent = url;
+    }
+  };
+  return box;
+}
+
 function goLadder() {
-  if (location.search) history.replaceState(null, "", location.pathname + "#/");
-  if (location.hash === "#/" || location.hash === "") route();
-  else location.hash = "#/";
+  focusOnMount = true;
+  if (location.search) history.replaceState(null, "", location.pathname + "#/ladder");
+  if (location.hash === "#/ladder") route();
+  else location.hash = "#/ladder";
 }
 
 // ---------- worker runner ----------
+// Tests should return at once, so a test that is silent for TEST_MS is treated as endless.
+// Measuring large inputs may take longer; the whole job stops at timeoutMs.
+const TEST_MS = 5000;
+let cancelRun = null;
 function runInWorker(job, onEvent, timeoutMs = 15000) {
   return new Promise((resolve) => {
     const w = new Worker("lib/worker.js");
     const events = [];
     let lastN = null;
-    const finish = (extra) => { clearTimeout(timer); w.terminate(); resolve({ events, ...extra }); };
-    const timer = setTimeout(() => finish({ timedOut: true, lastN }), timeoutMs);
+    let idle = null;
+    const started = performance.now();
+    const finish = (extra) => {
+      clearTimeout(timer); clearTimeout(idle); w.terminate(); cancelRun = null;
+      resolve({ events, lastN, seconds: Math.round((performance.now() - started) / 1000), ...extra });
+    };
+    const timer = setTimeout(() => finish({ timedOut: true }), timeoutMs);
+    const arm = () => { clearTimeout(idle); idle = setTimeout(() => finish({ timedOut: true }), TEST_MS); };
+    arm();
+    cancelRun = () => finish({ cancelled: true });
     w.onmessage = (e) => {
       const ev = e.data;
       events.push(ev);
-      if (ev.type === "size") lastN = ev.n;
+      if (ev.type === "test") arm();
+      if (ev.type === "size") { lastN = ev.n; clearTimeout(idle); }
       onEvent && onEvent(ev);
       if (ev.type === "done" || ev.type === "error") finish({ timedOut: false });
     };
@@ -381,7 +581,9 @@ function summarise(result) {
     time: classify(sizes.map((s) => ({ n: s.n, y: s.ops }))).id,
     space: classify(sizes.map((s) => ({ n: s.n, y: s.allocs + s.maxDepth }))).id,
     wall: classify(sizes.filter((s) => s.ms > 0.05).map((s) => ({ n: s.n, y: s.ms * 1000 }))).id,
-    timedOut: result.timedOut,
+    timedOut: !!result.timedOut,
+    cancelled: !!result.cancelled,
+    seconds: result.seconds,
     lastN: result.lastN,
   };
 }
@@ -402,17 +604,21 @@ function chart(mine, start) {
   const line = (pts, cls) => pts.length ? `<polyline class="${cls}" points="${pts.map((s) => `${X(s.n).toFixed(1)},${Y(s.ops).toFixed(1)}`).join(" ")}"/>` + pts.map((s) => `<circle class="${cls}-pt" cx="${X(s.n).toFixed(1)}" cy="${Y(s.ops).toFixed(1)}" r="2.4"/>`).join("") : "";
   const uniqN = [...new Set(xs)].sort((a, b) => a - b);
   const yt = [Math.min(...ys), Math.sqrt(Math.min(...ys) * Math.max(...ys)), Math.max(...ys)];
-  const endLabel = (pts, cls, text) => {
+  // End labels: when the two lines end close together, push the labels apart.
+  const endY = (pts) => (pts.length ? Y(pts[pts.length - 1].ops) : null);
+  const ys0 = endY(start || []), ys1 = endY(mine);
+  const apart = ys0 != null && ys1 != null && Math.abs(ys0 - ys1) < 12 ? (ys1 <= ys0 ? 6 : -6) : 0;
+  const endLabel = (pts, cls, text, dy) => {
     if (!pts.length) return "";
     const p = pts[pts.length - 1];
-    return `<text class="lbl ${cls}" x="${X(p.n) + 8}" y="${Y(p.ops) + 4}">${text}</text>`;
+    return `<text class="lbl ${cls}" x="${X(p.n) + 8}" y="${Y(p.ops) + 4 + dy}">${text}</text>`;
   };
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Operations against input size, log scale">
     ${yt.map((v) => `<line class="grid" x1="${P.l}" x2="${W - P.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${P.l - 6}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`).join("")}
     <line class="axis" x1="${P.l}" x2="${W - P.r}" y1="${H - P.b}" y2="${H - P.b}"/>
     ${uniqN.map((n) => `<text x="${X(n)}" y="${H - P.b + 16}" text-anchor="middle">${fmt(n)}</text>`).join("")}
     ${line(start || [], "start")}${line(mine, "yours")}
-    ${endLabel(start || [], "start-l", "start")}${endLabel(mine, "yours-l", "yours")}
+    ${endLabel(start || [], "start-l", "start", apart)}${endLabel(mine, "yours-l", "yours", -apart)}
   </svg>`;
 }
 
@@ -429,11 +635,12 @@ function renderChange(p) {
   const root = h(`<div class="screen">
     <section class="stage" aria-label="Rewrite">
       <div class="stage-inner">
-        <p class="title"><b>${esc(p.title)}</b> · ${esc(p.difficulty)} · <i>${esc(p.n)}</i></p>
+        <h1 class="title" tabindex="-1"><b>${esc(p.title)}</b> · ${esc(p.difficulty)} · <i>${esc(p.n)}</i></h1>
+        ${store.get("lang", "js") === "python" ? `<p class="diag lang-diag"><span class="k n">note:</span> rewrites run in JavaScript only. The ladder keeps your Python setting.</p>` : ""}
         <p class="task">${esc(p.task)}</p>
         <div class="targets">${targets}</div>
         <div class="editor">
-          <div class="editor-bar"><span>JavaScript · keep the name <code>${esc(p.fn)}</code></span><span>now ${esc(label(p.from.time))} time, ${esc(label(p.from.space))} space</span></div>
+          <div class="editor-bar"><span>JavaScript only · keep the name <code>${esc(p.fn)}</code><span class="esc"> · esc leaves the editor</span></span><span>now ${esc(label(p.from.time))} time, ${esc(label(p.from.space))} space</span></div>
           <div class="cm"></div>
         </div>
         <div class="results" aria-live="polite">
@@ -442,7 +649,7 @@ function renderChange(p) {
         <div class="reference-slot"></div>
       </div>
     </section>
-    <aside class="rail change-rail" aria-label="Change drill">
+    <aside class="rail change-rail" aria-label="Rewrite drill">
       <div class="picker"><label for="change-pick">problem</label><select id="change-pick">${options}</select></div>
       <div class="actions-col">
         <button class="btn" type="button" data-act="run">Check my code <span class="kbd">⌘ enter</span></button>
@@ -452,7 +659,7 @@ function renderChange(p) {
     </aside>
   </div>`);
 
-  renderStatus({ path: "change" });
+  renderStatus({ path: "change", note: "JavaScript only" });
   fitters = [];
   $("#change-pick", root).onchange = (e) => { location.hash = `#/change/${e.target.value}`; };
 
@@ -471,6 +678,8 @@ function renderChange(p) {
       "Cmd-Enter": () => run(),
       "Ctrl-Enter": () => run(),
       Tab: (c) => c.execCommand(c.somethingSelected() ? "indentMore" : "insertSoftTab"),
+      // Tab indents inside the editor, so Escape is the way out: it moves focus to Check.
+      Esc: () => runBtn.focus(),
     },
   });
   cm.on("change", () => store.set(draftKey, cm.getValue()));
@@ -483,9 +692,9 @@ function renderChange(p) {
   root._afterMount = () => { cm.refresh(); document.fonts && document.fonts.ready.then(() => cm.refresh()); };
 
   $('[data-act="reset"]', root).onclick = () => { cm.setValue(p.start); cm.focus(); };
-  const showReference = () => {
+  const showReference = (scroll = true) => {
     const slot = $(".reference-slot", root);
-    if (slot.firstChild) { slot.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if (slot.firstChild) { if (scroll) slot.scrollIntoView({ behavior: scrollBehavior(), block: "start" }); return; }
     const sec = h(`<div class="reference"><h2>Reference solution</h2><p>${esc(p.explanation)}</p></div>`);
     const code = renderCode(p.reference, "js", "hit");
     code.style.setProperty("--fs", phone ? "12.5px" : "17px");
@@ -494,18 +703,19 @@ function renderChange(p) {
     const b = $('[data-act="ref"]', root);
     b.disabled = true;
     b.textContent = "Shown below";
-    sec.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (scroll) sec.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   };
-  $('[data-act="ref"]', root).onclick = showReference;
+  $('[data-act="ref"]', root).onclick = () => showReference(true);
 
   const results = $(".results", root);
   const runBtn = $('[data-act="run"]', root);
   let running = false;
 
+  const runLabel = runBtn.innerHTML;
   async function run() {
-    if (running) return;
+    if (running) { cancelRun && cancelRun(); return; }
     running = true;
-    runBtn.disabled = true;
+    runBtn.innerHTML = "Cancel check";
     const total = p.sizes.length * (baselines.has(p.id) ? 1 : 2);
     let done = 0;
     results.innerHTML = `<div class="diag"><p><span class="k n">checking:</span> <span data-status>running tests</span></p><div class="progress"><span></span></div></div>`;
@@ -523,12 +733,18 @@ function renderChange(p) {
     });
     if (!baselines.has(p.id)) {
       st.textContent = "measuring the starting code";
-      baselines.set(p.id, summarise(await runInWorker(job(p.start), tick, 20000)));
+      const base = summarise(await runInWorker(job(p.start), tick, 20000));
+      if (base.cancelled) return stopped(base);
+      baselines.set(p.id, base);
     }
+    st.textContent = "running tests";
     const mine = summarise(await runInWorker(job(cm.getValue()), tick, 15000));
+    stopped(mine);
+  }
+  function stopped(r) {
     running = false;
-    runBtn.disabled = false;
-    showResults(mine, baselines.get(p.id));
+    runBtn.innerHTML = runLabel;
+    showResults(r, baselines.get(p.id));
   }
   runBtn.onclick = run;
 
@@ -544,7 +760,12 @@ function renderChange(p) {
     const OK = (t) => `<p><span class="k ok">ok:</span> ${t}</p>`;
     const N = (t) => `<p class="sub"><span class="n">= note:</span> ${t}</p>`;
     const H = (t) => `<p class="sub"><span class="n">= help:</span> ${t}</p>`;
-    if (compileErr) {
+    const ran = r.tests.length;
+    if (r.cancelled) {
+      out.push(E("check cancelled"), N(ran ? `${ran} of ${p.tests.length} tests had run.` : "no test had finished."));
+    } else if (r.timedOut && ran < p.tests.length) {
+      out.push(E(`timed out on test ${ran + 1} of ${p.tests.length}`), N(`the function did not return within ${TEST_MS / 1000} s. Look for a loop whose condition never changes, or recursion with no base case.`));
+    } else if (compileErr) {
       out.push(E("the code does not compile"), N(`<code>${esc(r.error.message)}</code>`));
     } else {
       out.push(testsOk ? OK(`${passed} of ${r.tests.length} tests pass`) : E(`${r.tests.length - passed} of ${r.tests.length} tests fail`));
@@ -552,7 +773,7 @@ function renderChange(p) {
       if (fails.length) out.push(`<ul class="tests">${fails.map((t) => `<li class="fail"><code>${esc(p.fn)}(${esc(t.input.slice(1, -1))})</code> expected <code>${esc(t.expected)}</code>, got <code class="got">${esc(t.got)}</code></li>`).join("")}</ul>`);
       if (testsOk) {
         if (wrongAt) out.push(E(`large inputs differ from the reference`), N(`at n = ${wrongAt.n.toLocaleString()} you returned <code>${esc(wrongAt.got)}</code>, expected <code>${esc(wrongAt.expected)}</code>`));
-        else if (r.timedOut) out.push(E("stopped after 15 s"), N(`${r.lastN ? `the last finished size was n = ${r.lastN.toLocaleString()}. ` : ""}The code is too slow or never ends.`));
+        else if (r.timedOut) out.push(E(`timed out after ${r.seconds} s while measuring`), N(`${r.lastN ? `the last finished size was n = ${r.lastN.toLocaleString()}. ` : ""}The code is too slow or never ends.`));
         else if (r.error) out.push(E(esc(r.error.message)));
         else out.push(OK("large inputs match the reference"));
       }
@@ -577,7 +798,7 @@ function renderChange(p) {
       }
     } else if (testsOk && r.timedOut) goals.time = false;
     const success = correct && measured && goals.time && goals.space;
-    out.push(success ? `<p><span class="k h">help:</span> target met. The reference is below. Pick another problem, or go back to the <a href="#/">ladder</a>.</p>` : "");
+    out.push(success ? `<p><span class="k h">help:</span> target met. The reference is below. Pick another problem, or go back to the <a href="#/ladder">ladder</a>.</p>` : "");
     const sizes = r.sizes;
     results.innerHTML = `<div class="diag">${out.join("")}
       ${sizes.length ? `<div class="growth">${chart(sizes, base && base.sizes)}
@@ -586,8 +807,9 @@ function renderChange(p) {
         <p class="sub"><span class="n">= note:</span> solid line is your code, dashed is the starting code, ${esc(label(p.from.time))}. Log scale.</p>
       </div>` : ""}
     </div>`;
-    if (success) showReference();
-    else results.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    // On a pass the reference opens below, but the view stays on the result.
+    if (success) showReference(false);
+    results.scrollIntoView({ behavior: scrollBehavior(), block: success ? "start" : "nearest" });
   }
 
   root._onKey = () => {};
@@ -595,36 +817,52 @@ function renderChange(p) {
 }
 
 // ---------- routing ----------
+// #/            home: the opener on a first visit, the ladder after it
+// #/ladder      the ladder at the saved rung
+// #/guess/<id>  one problem on its own (the per-problem link that sharing uses)
+// #/change/<id> the rewrite drill
 let current = null;
+let routeToken = 0;
 function mount(node) {
   $("#main").replaceChildren(node);
   current = node;
+  window.scrollTo(0, 0);
   node._afterMount && node._afterMount();
+  if (focusOnMount) $("h1", node)?.focus({ preventScroll: true });
+  focusOnMount = false;
 }
 
-function route() {
-  const m = location.hash.match(/^#\/(guess|change)?\/?([\w-]*)/) || [];
-  const [, mode, id] = m;
+async function route() {
+  const token = ++routeToken;
+  const [, mode, id] = location.hash.match(/^#\/(guess|change|ladder)?\/?([\w-]*)/) || [];
   if (mode === "change") {
-    let p = problems.change.find((x) => x.id === id);
+    const [list] = await Promise.all([loadAll("change", changeIds), loadEditorAssets()]);
+    if (token !== routeToken) return;
+    problems.change = list;
+    let p = list.find((x) => x.id === id);
     if (!p) {
-      p = problems.change[0];
+      p = list[0];
       history.replaceState(null, "", location.pathname + location.search + `#/change/${p.id}`);
     }
     mount(renderChange(p));
-    document.title = `${p.title} · change drill · Complexity Trainer`;
+    document.title = `${p.title} · rewrite drill · Complexity Trainer`;
     return;
   }
-  if (mode === "guess" && guessById.has(id)) {
-    climb.rung = rungOf(id);
-    climb.id = id;
-    climb.last[climb.rung] = id;
-    saveClimb();
+  const soloId = mode === "guess" && guessIds.includes(id) ? id : !mode && !climb.opened ? OPENER : null;
+  if (soloId) {
+    const p = await loadOne("guess", soloId);
+    if (token !== routeToken) return;
+    mount(renderLadder(p, null, "solo"));
+    document.title = `${p.title} · Complexity Trainer`;
+  } else {
+    if (mode === "ladder" && !climb.opened) { climb.opened = true; saveClimb(); }
+    if (rungOf(climb.id) !== climb.rung) climb.id = pickOnRung(climb.rung);
+    const p = await loadOne("guess", climb.id);
+    if (token !== routeToken) return;
+    mount(renderLadder(p, climb.rung));
+    document.title = `${p.title} · rung ${climb.rung + 1}/${RUNGS} · Complexity Trainer`;
   }
-  if (!guessById.has(climb.id) || rungOf(climb.id) !== climb.rung) climb.id = pickOnRung(climb.rung);
-  const p = guessById.get(climb.id);
-  mount(renderLadder(p, climb.rung));
-  document.title = `${p.title} · rung ${climb.rung + 1}/${RUNGS} · Complexity Trainer`;
+  whenIdle(() => loadAll("guess", guessIds));
 }
 
 document.addEventListener("keydown", (e) => {
@@ -632,8 +870,15 @@ document.addEventListener("keydown", (e) => {
   if (e.target.closest(".CodeMirror, input, select, textarea")) return;
   current && current._onKey && current._onKey(e);
 });
-window.addEventListener("hashchange", route);
+window.addEventListener("hashchange", () => route().catch(failed));
 
-loadProblems().then(route).catch((err) => {
+function failed(err) {
   $("#main").innerHTML = `<div class="stage"><div class="diag"><p><span class="k e">error:</span> problems failed to load: ${esc(err.message)}</p><p class="sub"><span class="n">= help:</span> serve this folder over HTTP (see README) instead of opening the file directly.</p></div></div>`;
-});
+}
+// The skip link moves focus without touching the hash, which the router owns.
+$(".skip").onclick = (e) => {
+  e.preventDefault();
+  const t = $("#main h1") || $("#main");
+  t.focus();
+};
+route().catch(failed);

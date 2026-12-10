@@ -35,7 +35,8 @@ export const change = [
 ];
 
 // The ladder for the default drill: rung 1 (easiest) to rung 7 (hardest).
-// The page opens on rung 7. A miss drops to rung 1; a right answer moves up one rung.
+// The first visit opens on the first rung-7 problem as a one-time opener, then starts at rung 1.
+// In the ladder a right answer moves up one rung and a miss moves down one, never below rung 1.
 export const ladder = [
   ["first-and-last", "sum-array", "two-loops-in-a-row"],
   ["reversed-copy", "doubling-loop", "binary-search"],

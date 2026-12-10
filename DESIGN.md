@@ -188,12 +188,12 @@ A monochrome blue-grey scale on near-black, with three diagnostic hues held in r
 - **Title** (400, 14px, 12px on a phone): the problem line, in dim with the name in ink at 600. Parts are separated by a middle dot.
 - **Label** (400, 13px): status line, choice labels, verdict detail.
 - **Micro** (400, 12px; 11px for chart text): field labels, plot captions, key hints, editor bar, growth table.
-- **Verdict** (700, 15px): "Missed. Back to rung 1." in red or the hit line in green.
+- **Verdict** (700, 15px): "Missed. Down to rung 3." or the opener's "Most people miss this one. Start from the beginning." in red, or the hit line in green.
 
 ### Named Rules
 **The One Face Rule.** Geist Mono at every size, `font-variant-ligatures: none`. A second family breaks the screen of characters.
 
-**The Fitted Code Rule.** The function is as large as the stage width allows: capped at 30px (17px on a phone), and also capped so all rows fit the stage height. The floor is 12px on a phone and up to 20px on a desktop. Below the floor the code wraps, it never scrolls sideways. The size stays the same before and after an answer; a long diagnostic scrolls the stage.
+**The Fitted Code Rule.** The function is as large as the stage width allows: capped at 30px (17px on a phone), and also capped so all rows fit the stage height. The floor is 12px on a phone and up to 20px on a desktop. Below the floor the code wraps, it never scrolls sideways. The size stays the same before and after an answer; a long diagnostic scrolls the page.
 
 **The Hanging Indent Rule.** A wrapped code line hangs at its own indent plus 2ch. A wrapped diagnostic line hangs past its key: 8ch (7ch on a phone), and `= note:` / `= help:` sub-lines start at 10ch. Wrapped text always lines up on a character column.
 
@@ -201,12 +201,17 @@ A monochrome blue-grey scale on near-black, with three diagnostic hues held in r
 
 The desktop screen is a grid of two columns under a status line. The stage is fluid (`minmax(0, 1fr)`); the rail is fixed at 344px. The direction asked for a 320px rail; the build settled at 344px. The status line is 52px tall with a 1px hairline under it.
 
-- **Stage:** padding 40px 48px 56px 40px. Its content centres vertically when short and scrolls when long.
-- **Rail:** padding 36px 32px 32px 0, gap 22px, content centred vertically.
+- **Page scroll:** the document scrolls, not an inner box, so Page Down, Space and arrow keys work. The status line is sticky at the top.
+- **Stage:** padding 40px 48px 56px 40px, at least one screen tall. Its content centres vertically when short.
+- **Rail:** padding 36px 32px 32px 0, gap 22px, sticky under the status line at one screen tall, content centred vertically with `safe center` so a short screen scrolls the rail instead of cutting off its top row.
+- **More-below strip:** after an answer, while the `help:` line is out of view, a strip pins to the bottom of the stage (above the phone sheet): ground fill, 1px top hairline, "Summary and growth curves below" in ink at 600 and a `page down` key hint. Selecting it scrolls to the summary.
 - **Spacing rhythm:** 4px between chips and path links, 8px inside groups, 16px between grouped blocks, 22px to 32px between rail groups and diagnostic sections, 40px at the stage edge. Inline offsets inside code and diagnostics are in `ch`, not pixels.
 - **Laptop heights** (below 760px tall): the stage and rail lose top padding and choices drop to 46px.
-- **Phone** (760px wide and below): the status line drops to 46px with 16px gutters. The stage takes the rest of the screen above a bottom sheet. The sheet is the rail, fixed on screen, with a 1px top hairline, ground fill and safe-area padding. Choices go to a 5-column grid with short labels (`n log n`, not `O(n log n)`). After a check, the choice groups hide and the sheet holds the verdict, the graded line and one full-width button. The language switch moves from the status line to the title row.
-- **Narrow phone** (380px and below): the "ladder" path link hides.
+- **Phone** (760px wide and below): the status line drops to 46px with 16px gutters. The stage takes the rest of the screen above a bottom sheet. The sheet is the rail, sticky at the bottom of the screen, with a 1px top hairline, ground fill and safe-area padding. Choices go to a 5-column grid with short labels (`n log n`, not `O(n log n)`), at least 44px tall. After a check, the choice groups hide and the sheet holds the verdict, the graded line and one full-width button. The language switch moves from the status line to the title row.
+- **Short screens** (560px tall and below: a landscape phone, 200% zoom): on a phone width the sheet flows after the code instead of sticking; on a desktop width the rail hides the choice groups after an answer.
+- **Narrow phone** (380px and below): gaps tighten and ladder segments drop to 6px; every path link stays.
+- **Touch targets:** path links, the brand and the language switch keep their small pills but extend their hit area to at least 44px tall with a transparent `::after`.
+- **Reduced motion:** every transition and animation is off, and scrolling jumps instead of gliding.
 
 ## Elevation & Depth
 
@@ -262,7 +267,7 @@ The diagnostic is drawn on the code.
 The verdict, in compiler grammar.
 - One line per check: `error: time is O(n²), not O(n)` with the key in red at 700, or `ok: space is O(1)` with the key in green.
 - `= note:` sub-lines in dim text, the key in blue at 700, starting at 10ch.
-- `help:` closes the block in green and says where the ladder goes next ("back to rung 1/7", "up to rung 3/7"), with the next problem's name in ink at 600.
+- `help:` closes the block in green and says where the ladder goes next ("down to rung 2/7", "up to rung 3/7", or after the opener "start the ladder at rung 1/7" with the ladder rules), with the next problem's name in ink at 600.
 - The change drill adds bare `note:` lines for untargeted costs, `= help:` sub-lines, and a test list in 13px dim with failing output in red.
 
 ### Comparison Plots

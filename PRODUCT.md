@@ -28,10 +28,12 @@ Train the eye to read complexity from code.
 
 - The page opens straight on one function and asks its time and space complexity.
   No home page, no mode picker.
-- The first function is one of the hardest problems.
-- A wrong answer is expected. It sends the user back to the easiest problem.
-- The user then climbs the difficulty ladder, one problem at a time, until they reach the
-  hard problem again and beat it.
+- The first function is one of the hardest problems. It is a one-time opener, shown on the
+  first visit only, with no ladder on screen (owner decision, 2026-12-10).
+- A wrong answer is expected ("Most people miss this one. Start from the beginning."). Right
+  or wrong, the opener then starts the ladder at rung 1; a right answer also offers a share.
+- Inside the ladder a right answer moves up one rung and a miss moves down one, never below
+  rung 1. A returning visitor goes straight to the saved rung.
 - After every answer, right or wrong, the site shows why, line by line.
 - The "change the complexity" drill (rewrite a function to a target cost; the site checks
   correctness and measures growth) stays. It is a later rung or a secondary path, never the
@@ -43,7 +45,7 @@ Success: the owner reads a loop nest and names its cost without help.
 
 The explanation is tied to the lines of the code, not to a paragraph next to it.
 The rewrite drill measures the user's own code instead of trusting a self-report.
-A miss costs the climb: the user earns the hard problem back one rung at a time.
+A miss costs a rung: the user earns the hard problems back one rung at a time.
 
 ## Capabilities and Constraints
 

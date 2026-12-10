@@ -7,7 +7,7 @@ related_targets: []
 
 # Surface: Complexity Trainer app (index.html)
 
-Scope: the whole single-page app: the ladder drill (default, opens on a hard problem) and the Change drill (secondary). Visitor mode: Operate.
+Scope: the whole single-page app: the ladder drill (default; a first visit opens on one hard problem as a one-time opener with no ladder on screen) and the Change drill (secondary; labelled "rewrite drill"). Visitor mode: Operate.
 Audience and job: one developer practising Big-O alone, on a laptop or a 390x844 phone, in short sessions. Read a function, name its time and space cost, read the why line by line, climb back after a miss; rewrite a function to a target cost and have it measured.
 Constraints: static, no build step; keep all problem files, lib/complexity.js, lib/engine.js, the worker, the editor, tests and the growth measurement. Terminal feel is pinned (look only: no window chrome, no prompt, no scanlines). Owner addition: a small growth curve inside every complexity choice, and the correct curve against the picked one in the diagnostics.
 Unresolved: none. The owner chose B2 from the decision page at /concepts/.

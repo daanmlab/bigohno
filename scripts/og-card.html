@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- The link-preview card, 1200x630. Render it to assets/og.png with scripts/og-image.mjs. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Geist Mono"; font-weight: 100 900; src: url("../assets/fonts/geist-mono-latin.woff2") format("woff2"); }
+  :root {
+    --ground: oklch(15% 0.006 260); --ink: oklch(96% 0.004 250); --dim: oklch(74% 0.01 260);
+    --quiet: oklch(64% 0.01 260); --rule: oklch(31% 0.01 260); --kw: oklch(68% 0.012 260);
+    --err: oklch(70% 0.18 27); --note: oklch(77% 0.11 255); --help: oklch(80% 0.14 155);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    background: var(--ground); color: var(--ink);
+    font-family: "Geist Mono", monospace; font-variant-ligatures: none; -webkit-font-smoothing: antialiased;
+    display: grid; grid-template-rows: auto 1fr auto;
+  }
+  .status { display: flex; align-items: center; gap: 28px; height: 76px; padding: 0 64px; border-bottom: 1px solid var(--rule); font-size: 22px; color: var(--dim); }
+  .status b { color: var(--ink); font-weight: 600; }
+  .status .q { margin-left: auto; }
+  .stage { padding: 44px 64px 0; }
+  .code { font-size: 38px; line-height: 1.55; }
+  .row { display: grid; grid-template-columns: 3ch 1fr; white-space: pre; }
+  .no { color: var(--quiet); font-size: 0.8em; line-height: calc(1.55em / 0.8); }
+  .kw { color: var(--kw); }
+  .mark { color: var(--err); font-weight: 700; line-height: 1; padding-top: 2px; }
+  .lab { display: grid; grid-template-columns: 114px 1fr; font-size: 22px; font-weight: 500; color: var(--err); padding: 10px 0 18px; }
+  .diag { padding: 0 64px 44px; font-size: 24px; line-height: 1.6; }
+  .diag .e { color: var(--err); font-weight: 700; }
+  .diag .h { color: var(--help); font-weight: 700; }
+</style>
+</head>
+<body>
+  <div class="status"><span><b>complexity</b> trainer</span><span class="q">name the time and space cost</span></div>
+  <div class="stage">
+    <div class="code">
+      <div class="row"><span class="no">1</span><span><span class="kw">function</span> sum(nums) {</span></div>
+      <div class="row"><span class="no">2</span><span>  <span class="kw">if</span> (nums.length === 0) <span class="kw">return</span> 0;</span></div>
+      <div class="row"><span class="no">3</span><span>  <span class="kw">return</span> nums[0] + sum(nums.slice(1));</span></div>
+      <div class="row mark"><span></span><span>  ^^^^^^ ^^^^^^^ ^ ^^^^^^^^^^^^^^^^^^^</span></div>
+      <div class="lab"><span></span><span>slice(1) copies n−1 elements, then n−2 … Sum of copies: n²/2.</span></div>
+      <div class="row"><span class="no">4</span><span>}</span></div>
+    </div>
+  </div>
+  <div class="diag">
+    <p><span class="e">error:</span> time is O(n²), not O(n)</p>
+    <p><span class="h">help:</span> most people miss this one. Start from rung 1.</p>
+  </div>
+</body>
+</html>

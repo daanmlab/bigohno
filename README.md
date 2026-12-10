@@ -2,11 +2,11 @@
 
 A small static site for practising Big-O time and space complexity.
 
-- **Ladder** (the default): the page opens on a hard function and asks its time and space
-  complexity. A miss drops you to rung 1 of 7; each right answer moves you up one rung, until
-  you beat a hard one again. After every answer, carets under the code and a note per line
+- **Ladder** (the default): the first visit opens on one hard function, with no ladder on
+  screen. Right or wrong, that opener then starts the ladder at rung 1 of 7. Each right answer
+  moves you up one rung and each miss moves you down one, never below rung 1. After every answer, carets under the code and a note per line
   show why, with the correct growth curve drawn against the one you picked.
-- **Change drill**: rewrite a function to hit a target complexity. The site runs your code
+- **Rewrite drill** (code name `change`, route `#/change`): rewrite a function to hit a target complexity. The site runs your code
   against test cases, compares it with a reference on large inputs, and measures how it grows.
 
 There is no build step and no backend.
@@ -23,9 +23,29 @@ The page loads problem files as ES modules, so it needs an HTTP server. Opening
 To share it from a machine without a public address, put a tunnel in front of the server, for
 example `ssh -R 80:localhost:8765 nokey@localhost.run` or `cloudflared tunnel --url http://localhost:8765`.
 
-## How the change drill measures complexity
+## Routes
 
-User code runs in a Web Worker, so slow or endless code is stopped after 15 seconds.
+- `#/`: the opener on a first visit, the ladder after it.
+- `#/ladder`: the ladder at the saved rung.
+- `#/guess/<id>`: one problem on its own, with no ladder. A returning visitor's climb does not move.
+- `#/change/<id>`: the rewrite drill.
+
+## Link previews
+
+`scripts/share-pages.mjs` holds `SITE_URL`, the one place for the public address. It writes the
+`og:` and `twitter:` tags in `index.html` and one page per ladder problem at `p/<id>/index.html`.
+Crawlers ignore the part after `#`, so those pages give each problem its own preview, then send
+the visitor on to `#/guess/<id>`. The share action after a solo hit or a top-rung clear uses them.
+
+1. Change `SITE_URL` when the site moves to its own domain.
+2. Run `node scripts/share-pages.mjs`.
+3. To redraw the 1200x630 card, edit `scripts/og-card.html` and run
+   `CHROME=/path/to/chromium node scripts/og-image.mjs` (needs `playwright-core`).
+
+## How the rewrite drill measures complexity
+
+User code runs in a Web Worker. A test that does not return within 5 seconds counts as
+endless, and the whole check stops after 15 seconds. Cancel check stops it at once.
 
 1. Tests: the function runs on the problem's fixed test cases.
 2. Large inputs: the problem's `gen(n)` builds inputs at several sizes. Your output must match
