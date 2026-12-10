@@ -24,5 +24,14 @@ export default {
             ticks += 1                  @@ Runs n × log₂ n times.
             j *= 2                      @@ ]]
     return ticks                        @@ Two counters: O(1) space.`,
+    c: `long work(int n) {
+  long ticks = 0;
+  for (int i = 0; i < n; i++) {           @@ [n] Outer loop: n passes.
+    for (long j = 1; j < n; j *= 2) {     @@ [log n] Inner loop doubles j: log₂ n passes.
+      ticks++;                            @@ Runs n × log₂ n times. ]]
+    }
+  }
+  return ticks;                           @@ Two counters: O(1) space.
+}`,
   },
 };

@@ -44,5 +44,24 @@ def merge(a, b):
     out.extend(a[i:])                         @@ Leftovers: still part of the |a| + |b| total.
     out.extend(b[j:])
     return out`,
+    c: `void merge(int *items, int mid, int n) {
+  int *out = malloc(n * sizeof *out);         @@ A buffer of n ints: this is the O(n) space.
+  int i = 0, j = mid, k = 0;
+  while (i < mid && j < n) {                  @@ [n] Each pass places one element.
+    out[k++] = items[i] <= items[j] ? items[i++] : items[j++];  @@ ]
+  }
+  while (i < mid) out[k++] = items[i++];      @@ Leftovers: still part of the n total.
+  while (j < n) out[k++] = items[j++];
+  memcpy(items, out, n * sizeof *out);        @@ Copy back: n more steps, still O(n) per merge.
+  free(out);                                  @@ Freed before the next merge: one buffer alive at a time.
+}
+
+void mergeSort(int *items, int n) {
+  if (n <= 1) return;                         @@ Base case: one element is sorted.
+  int mid = n / 2;
+  mergeSort(items, mid);                      @@ Recurse on half. The split depth is log₂ n.
+  mergeSort(items + mid, n - mid);            @@ A pointer to the second half: no copy to split.
+  merge(items, mid, n);                       @@ Each level merges n elements: n work × log n levels.
+}`,
   },
 };

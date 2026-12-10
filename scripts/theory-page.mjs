@@ -11,137 +11,350 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = "https://bigohno.dev/";
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+// The languages, in toggle order. The page renders every example in each of them; CSS shows the
+// one in <html data-code>, which the shared "lang" setting of the app picks (key ct2:lang).
+const LANGS = [["js", "JS", "JS"], ["python", "Python", "Py"], ["c", "C", "C"]];
+
 // The Grey Syntax Rule: keywords dim, strings take the warm tint, comments quiet, the rest ink.
-const WORDS = "function|return|if|else|for|while|const|let|var|of|in|new";
-const TOKEN = new RegExp(`(//.*$|"[^"]*"|'[^']*'|\\b(?:${WORDS})\\b)`);
-function highlight(line) {
-  return line.split(TOKEN).map((part, i) => {
+const WORDS = {
+  js: "function|return|if|else|for|while|const|let|var|of|in|new",
+  python: "def|return|if|elif|else|for|while|in|not|and|or|is|None|True|False|lambda|del",
+  c: "int|long|char|double|float|void|bool|size_t|const|unsigned|return|if|else|for|while|sizeof|true|false",
+};
+const COMMENT = { js: "//.*$", python: "#.*$", c: "//.*$" };
+const TOKEN = Object.fromEntries(Object.keys(WORDS).map((l) => [l, new RegExp(`(${COMMENT[l]}|"[^"]*"|'[^']*'|\\b(?:${WORDS[l]})\\b)`)]));
+function highlight(line, lang) {
+  return line.split(TOKEN[lang]).map((part, i) => {
     if (!part) return "";
     if (i % 2 === 0) return esc(part);
-    if (part.startsWith("//")) return `<span class="tok-comment">${esc(part)}</span>`;
+    if (/^(\/\/|#)/.test(part)) return `<span class="tok-comment">${esc(part)}</span>`;
     if (/^["']/.test(part)) return `<span class="tok-string">${esc(part)}</span>`;
     return `<span class="tok-keyword">${esc(part)}</span>`;
   }).join("");
 }
-const code = (src) => `<div class="code ex">${src.split("\n").map((l, i) =>
-  `<div class="row" style="--ind:${l.match(/^ */)[0].length}"><span class="no" aria-hidden="true">${i + 1}</span><span class="src">${highlight(l) || " "}</span></div>`).join("")}</div>`;
+const block = (src, lang) => `<div class="code ex" data-code="${lang}">${src.split("\n").map((l, i) =>
+  `<div class="row" style="--ind:${l.match(/^ */)[0].length}"><span class="no" aria-hidden="true">${i + 1}</span><span class="src">${highlight(l, lang) || " "}</span></div>`).join("")}</div>`;
+const code = (src) => LANGS.map(([l]) => block(src[l], l)).join("");
+// Text that differs per language: a string is the same in all three; an object holds one each.
+const each = (v, render) => (typeof v === "string" ? render(v) : LANGS.map(([l]) => `<span data-code="${l}">${render(v[l])}</span>`).join(""));
 const curve = (id) => `<svg class="curve" viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"><path d="${curvePoints(id, 120, 30, null)}"/></svg>`;
 // Inline code in prose: `x` becomes <code>x</code>.
 const md = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
 
 // ---------- 1. the classes ----------
 const CLASSES = [
-  { id: "1", at: "1", shape: "Fixed work. No loop or call depth depends on n.", src: `function last(a) {
+  { id: "1", at: "1", shape: "Fixed work. No loop or call depth depends on n.", src: {
+    js: `function last(a) {
   return a[a.length - 1];
-}` },
-  { id: "logn", at: "10", shape: "The counter halves or doubles each pass. Binary search.", src: `let steps = 0;
+}`,
+    python: `def last(a):
+    return a[-1]`,
+    c: `int last(const int *a, int n) {
+  return a[n - 1];
+}` } },
+  { id: "logn", at: "10", shape: "The counter halves or doubles each pass. Binary search.", src: {
+    js: `let steps = 0;
 for (let i = 1; i < n; i *= 2) {
   steps++;
-}` },
-  { id: "sqrtn", at: "32", shape: "The loop stops when `d * d > n`. Trial division.", src: `for (let d = 2; d * d <= n; d++) {
+}`,
+    python: `steps, i = 0, 1
+while i < n:
+    i *= 2
+    steps += 1`,
+    c: `int steps = 0;
+for (long i = 1; i < n; i *= 2) {
+  steps++;
+}` } },
+  { id: "sqrtn", at: "32", shape: "The loop stops when `d * d > n`. Trial division.", src: {
+    js: `for (let d = 2; d * d <= n; d++) {
   if (n % d === 0) return false;
 }
-return true;` },
-  { id: "n", at: "1,000", shape: "One pass over the input, constant work per element.", src: `let total = 0;
+return true;`,
+    python: `d = 2
+while d * d <= n:
+    if n % d == 0:
+        return False
+    d += 1
+return True`,
+    c: `for (long d = 2; d * d <= n; d++) {
+  if (n % d == 0) return false;
+}
+return true;` } },
+  { id: "n", at: "1,000", shape: "One pass over the input, constant work per element.", src: {
+    js: `let total = 0;
 for (const x of nums) {
   total += x;
-}` },
-  { id: "nlogn", at: "10,000", shape: "n passes of a log n loop. `a.sort()`, merge sort.", src: `for (let i = 0; i < n; i++) {
+}`,
+    python: `total = 0
+for x in nums:
+    total += x`,
+    c: `long total = 0;
+for (int i = 0; i < n; i++) {
+  total += nums[i];
+}` } },
+  { id: "nlogn", at: "10,000", shape: { js: "n passes of a log n loop. `a.sort()`, merge sort.", python: "n passes of a log n loop. `sorted(a)`, merge sort.", c: "n passes of a log n loop. `qsort`, merge sort." }, src: {
+    js: `for (let i = 0; i < n; i++) {
   for (let j = 1; j < n; j *= 2) {
     ticks++;
   }
-}` },
-  { id: "n2", at: "10⁶", shape: "Two nested loops over the input. `j < i` still counts: n²/2.", src: `for (let i = 0; i < n; i++) {
+}`,
+    python: `for i in range(n):
+    j = 1
+    while j < n:
+        ticks += 1
+        j *= 2`,
+    c: `for (int i = 0; i < n; i++) {
+  for (long j = 1; j < n; j *= 2) {
+    ticks++;
+  }
+}` } },
+  { id: "n2", at: "10⁶", shape: "Two nested loops over the input. `j < i` still counts: n²/2.", src: {
+    js: `for (let i = 0; i < n; i++) {
   for (let j = 0; j < i; j++) {
     if (a[i] === a[j]) return true;
   }
-}` },
-  { id: "n3", at: "10⁹", shape: "Three nested loops over the input. Matrix product.", src: `for (let i = 0; i < n; i++)
+}`,
+    python: `for i in range(n):
+    for j in range(i):
+        if a[i] == a[j]:
+            return True`,
+    c: `for (int i = 0; i < n; i++) {
+  for (int j = 0; j < i; j++) {
+    if (a[i] == a[j]) return true;
+  }
+}` } },
+  { id: "n3", at: "10⁹", shape: "Three nested loops over the input. Matrix product.", src: {
+    js: `for (let i = 0; i < n; i++)
   for (let j = 0; j < n; j++)
     for (let k = 0; k < n; k++)
-      c[i][j] += a[i][k] * b[k][j];` },
-  { id: "2n", at: "10³⁰¹", shape: "Two calls per call, depth n. No memo.", src: `function fib(n) {
+      c[i][j] += a[i][k] * b[k][j];`,
+    python: `for i in range(n):
+    for j in range(n):
+        for k in range(n):
+            c[i][j] += a[i][k] * b[k][j]`,
+    c: `for (int i = 0; i < n; i++)
+  for (int j = 0; j < n; j++)
+    for (int k = 0; k < n; k++)
+      c[i][j] += a[i][k] * b[k][j];` } },
+  { id: "2n", at: "10³⁰¹", shape: "Two calls per call, depth n. No memo.", src: {
+    js: `function fib(n) {
   if (n < 2) return n;
   return fib(n - 1) + fib(n - 2);
-}` },
-  { id: "n2n", at: "10³⁰⁴", shape: "2ⁿ results, up to n work to build each. All subsets.", src: `const out = [[]];
+}`,
+    python: `def fib(n):
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)`,
+    c: `long fib(int n) {
+  if (n < 2) return n;
+  return fib(n - 1) + fib(n - 2);
+}` } },
+  { id: "n2n", at: "10³⁰⁴", shape: "2ⁿ results, up to n work to build each. All subsets.", src: {
+    js: `const out = [[]];
 for (const x of items) {
   const size = out.length;
   for (let i = 0; i < size; i++) {
     out.push([...out[i], x]);
   }
-}` },
+}`,
+    python: `out = [[]]
+for x in items:
+    for i in range(len(out)):
+        out.append(out[i] + [x])`,
+    c: `for (long mask = 0; mask < 1L << n; mask++) {
+  for (int i = 0; i < n; i++)
+    if (mask & 1L << i) printf("%d ", items[i]);
+  putchar('\n');
+}` } },
 ];
 
 // ---------- 2. reading time ----------
 const RULES = [
-  { rule: "Nested loops multiply.", src: `for (let i = 0; i < n; i++)
-  for (let j = 0; j < m; j++) work();`, cost: "n·m" },
-  { rule: "Steps in a row add.", src: `for (const x of a) work();
-for (const y of b) work();`, cost: "n + m" },
-  { rule: "Drop constant factors.", src: `for (let i = 0; i < 3 * n; i += 2) work();`, cost: "n" },
-  { rule: "Keep the top term.", src: `// n² + n + 1 steps`, cost: "n2" },
-  { rule: "Halve or double: log n.", src: `while (lo <= hi) {
+  { rule: "Nested loops multiply.", src: {
+    js: `for (let i = 0; i < n; i++)
+  for (let j = 0; j < m; j++) work();`,
+    python: `for i in range(n):
+    for j in range(m): work()`,
+    c: `for (int i = 0; i < n; i++)
+  for (int j = 0; j < m; j++) work();` }, cost: "n·m" },
+  { rule: "Steps in a row add.", src: {
+    js: `for (const x of a) work();
+for (const y of b) work();`,
+    python: `for x in a: work()
+for y in b: work()`,
+    c: `for (int i = 0; i < n; i++) work();
+for (int j = 0; j < m; j++) work();` }, cost: "n + m" },
+  { rule: "Drop constant factors.", src: {
+    js: `for (let i = 0; i < 3 * n; i += 2) work();`,
+    python: `for i in range(0, 3 * n, 2): work()`,
+    c: `for (int i = 0; i < 3 * n; i += 2) work();` }, cost: "n" },
+  { rule: "Keep the top term.", src: { js: `// n² + n + 1 steps`, python: `# n² + n + 1 steps`, c: `// n² + n + 1 steps` }, cost: "n2" },
+  { rule: "Halve or double: log n.", src: {
+    js: `while (lo <= hi) {
   const mid = (lo + hi) >> 1;
   if (a[mid] < x) lo = mid + 1; else hi = mid - 1;
-}`, cost: "logn" },
-  { rule: "Inner bound moves: add the passes.", src: `for (let i = 0; i < n; i++)
+}`,
+    python: `while lo <= hi:
+    mid = (lo + hi) // 2
+    if a[mid] < x: lo = mid + 1
+    else: hi = mid - 1`,
+    c: `while (lo <= hi) {
+  int mid = lo + (hi - lo) / 2;
+  if (a[mid] < x) lo = mid + 1; else hi = mid - 1;
+}` }, cost: "logn" },
+  { rule: "Inner bound moves: add the passes.", src: {
+    js: `for (let i = 0; i < n; i++)
   for (let j = i + 1; j < n; j++) work();
-// (n−1) + (n−2) + … + 1 = n(n−1)/2`, cost: "n2" },
-  { rule: "Built-ins are loops.", src: `for (const x of a)
-  if (!seen.includes(x)) seen.push(x);`, cost: "n2" },
-  { rule: "Two inputs, two letters.", src: `for (const x of a)
-  for (const y of b) work();`, cost: "n·m" },
+// (n−1) + (n−2) + … + 1 = n(n−1)/2`,
+    python: `for i in range(n):
+    for j in range(i + 1, n): work()
+# (n−1) + (n−2) + … + 1 = n(n−1)/2`,
+    c: `for (int i = 0; i < n; i++)
+  for (int j = i + 1; j < n; j++) work();
+// (n−1) + (n−2) + … + 1 = n(n−1)/2` }, cost: "n2" },
+  { rule: { js: "Built-ins are loops.", python: "Built-ins are loops.", c: "Library calls are loops." }, src: {
+    js: `for (const x of a)
+  if (!seen.includes(x)) seen.push(x);`,
+    python: `for x in a:
+    if x not in seen: seen.append(x)`,
+    c: `for (size_t i = 0; i < strlen(s); i++)
+  if (s[i] == ' ') spaces++;` }, cost: "n2" },
+  { rule: "Two inputs, two letters.", src: {
+    js: `for (const x of a)
+  for (const y of b) work();`,
+    python: `for x in a:
+    for y in b: work()`,
+    c: `for (int i = 0; i < n; i++)
+  for (int j = 0; j < m; j++) work();` }, cost: "n·m" },
 ];
 
 // Recursion: total = calls × work per call. Calls = branches ^ depth.
+// A row with "only" shows in that language alone.
 const RECURSION = [
   { call: "f(n − 1)", calls: "n", per: "1", total: "n" },
   { call: "f(n / 2)", calls: "log n", per: "1", total: "logn" },
   { call: "f(n − 1) + f(n − 1)", calls: "2ⁿ", per: "1", total: "2n" },
   { call: "f(n / 2) + f(n / 2), merge O(n)", calls: "2n − 1", per: "n per level, log n levels", total: "nlogn" },
-  { call: "f(rest.slice(1))", calls: "n", per: "n (the copy)", total: "n2" },
+  { call: { js: "f(rest.slice(1))", python: "f(rest[1:])", c: "memcpy the rest, f(rest, n − 1)" }, calls: "n", per: "n (the copy)", total: "n2" },
+  { only: "c", call: "f(a + 1, n − 1)", calls: "n", per: "1 (a pointer, no copy)", total: "n" },
 ];
 
 // ---------- 3. space ----------
 const SPACE = [
-  { rule: "Call stack: the deepest chain, not the total calls.", src: `function fib(n) {
+  { rule: "Call stack: the deepest chain, not the total calls.", src: {
+    js: `function fib(n) {
   if (n < 2) return n;
   return fib(n - 1) + fib(n - 2); // 2ⁿ calls, depth n
-}`, cost: "n" },
-  { rule: "A copy costs its length.", src: `const rest = a.slice(1);   // n
+}`,
+    python: `def fib(n):
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)  # 2ⁿ calls, depth n`,
+    c: `long fib(int n) {
+  if (n < 2) return n;
+  return fib(n - 1) + fib(n - 2); // 2ⁿ calls, depth n
+}` }, cost: "n" },
+  { rule: "A copy costs its length.", src: {
+    js: `const rest = a.slice(1);   // n
 const both = [...a, ...b];  // n + m
-const big = a.map(f);       // n`, cost: "n" },
-  { rule: "Copies held by live frames add up.", src: `function sum(a) {
+const big = a.map(f);       // n`,
+    python: `rest = a[1:]             # n
+both = a + b             # n + m
+big = [f(x) for x in a]  # n`,
+    c: `int *copy = malloc(n * sizeof *copy);  // n
+memcpy(copy, a, n * sizeof *copy);
+const int *rest = a + 1;               // 1: a pointer` }, cost: "n" },
+  { rule: "Copies held by live frames add up.", src: {
+    js: `function sum(a) {
   if (a.length === 0) return 0;
   return a[0] + sum(a.slice(1));
-}`, cost: "n2" },
-  { rule: "Auxiliary structures: one slot per key.", src: `const seen = new Set();
+}`,
+    python: `def total(a):
+    if not a:
+        return 0
+    return a[0] + total(a[1:])`,
+    c: `long sum(const int *a, int n) {
+  if (n == 0) return 0;
+  int *rest = malloc((n - 1) * sizeof *rest);
+  memcpy(rest, a + 1, (n - 1) * sizeof *rest);
+  long s = a[0] + sum(rest, n - 1);
+  free(rest);
+  return s;
+}` }, cost: "n2" },
+  { rule: "Auxiliary structures: one slot per key.", src: {
+    js: `const seen = new Set();
 const memo = new Map();
-for (const x of a) seen.add(x);`, cost: "n" },
-  { rule: "The output counts.", src: `const out = [];
+for (const x of a) seen.add(x);`,
+    python: `seen = set()
+memo = {}
+for x in a: seen.add(x)`,
+    c: `long *memo = calloc(n + 1, sizeof *memo);
+int *seen = malloc(n * sizeof *seen);` }, cost: "n" },
+  { rule: "The output counts.", src: {
+    js: `const out = [];
 for (const x of a) out.push(x * 2);
-return out;`, cost: "n" },
-  { rule: "Two indexes, no copy.", src: `let i = 0, j = a.length - 1;
+return out;`,
+    python: `out = []
+for x in a: out.append(x * 2)
+return out`,
+    c: `int *out = malloc(n * sizeof *out);
+for (int i = 0; i < n; i++) out[i] = a[i] * 2;
+return out;` }, cost: "n" },
+  { rule: "Two indexes, no copy.", src: {
+    js: `let i = 0, j = a.length - 1;
 while (i < j) {
   [a[i], a[j]] = [a[j], a[i]];
   i++; j--;
-}`, cost: "1" },
+}`,
+    python: `i, j = 0, len(a) - 1
+while i < j:
+    a[i], a[j] = a[j], a[i]
+    i += 1
+    j -= 1`,
+    c: `int i = 0, j = n - 1;
+while (i < j) {
+  int t = a[i]; a[i] = a[j]; a[j] = t;
+  i++; j--;
+}` }, cost: "1" },
 ];
 
 // ---------- 4. traps ----------
-const TRAPS = [
-  { call: "a.slice(i)  [...a]  a.concat(b)", time: "n", space: "n", note: "Copies. In recursion, every frame holds one." },
-  { call: "a.includes(x)  a.indexOf(x)  a.find(f)", time: "n", space: "1", note: "Linear scan. Inside a loop over a: O(n²)." },
-  { call: "a.shift()  a.unshift(x)  a.splice(0, 1)", time: "n", space: "1", note: "Moves every later element. Use an index." },
-  { call: "s += c  in a loop", time: "n2", space: "n", note: "Strings are immutable. Count a copy per step; join an array instead." },
-  { call: 's.split("")  .reverse()  .join("")', time: "n", space: "n", note: "Each builds a new n-sized value." },
-  { call: "a.map(f)  a.filter(f)  Object.keys(o)", time: "n", space: "n", note: "A pass and a new array." },
-  { call: "Math.max(...a)", time: "n", space: "n", note: "The spread builds an argument list." },
-  { call: "a.sort(cmp)", time: "nlogn", space: "n", note: "Not O(n). In place, but the engine may allocate." },
-  { call: "a.push(x)  a.pop()", time: "1", space: "1", note: "Amortised O(1). A resize copies, but rarely: n pushes cost O(n) total." },
-  { call: "set.has(x)  map.get(k)  o[k]", time: "1", space: "1", note: "Average O(1). The swap that fixes most O(n²) scans." },
-];
+const TRAPS = {
+  js: [
+    { call: "a.slice(i)  [...a]  a.concat(b)", time: "n", space: "n", note: "Copies. In recursion, every frame holds one." },
+    { call: "a.includes(x)  a.indexOf(x)  a.find(f)", time: "n", space: "1", note: "Linear scan. Inside a loop over a: O(n²)." },
+    { call: "a.shift()  a.unshift(x)  a.splice(0, 1)", time: "n", space: "1", note: "Moves every later element. Use an index." },
+    { call: "s += c  in a loop", time: "n2", space: "n", note: "Strings are immutable. Count a copy per step; join an array instead." },
+    { call: 's.split("")  .reverse()  .join("")', time: "n", space: "n", note: "Each builds a new n-sized value." },
+    { call: "a.map(f)  a.filter(f)  Object.keys(o)", time: "n", space: "n", note: "A pass and a new array." },
+    { call: "Math.max(...a)", time: "n", space: "n", note: "The spread builds an argument list." },
+    { call: "a.sort(cmp)", time: "nlogn", space: "n", note: "Not O(n). In place, but the engine may allocate." },
+    { call: "a.push(x)  a.pop()", time: "1", space: "1", note: "Amortised O(1). A resize copies, but rarely: n pushes cost O(n) total." },
+    { call: "set.has(x)  map.get(k)  o[k]", time: "1", space: "1", note: "Average O(1). The swap that fixes most O(n²) scans." },
+  ],
+  python: [
+    { call: "a[i:]  a[:]  a + b", time: "n", space: "n", note: "Copies. In recursion, every frame holds one." },
+    { call: "x in a  a.index(x)  a.count(x)", time: "n", space: "1", note: "Linear scan of a list. Inside a loop over a: O(n²)." },
+    { call: "a.pop(0)  a.insert(0, x)  del a[0]", time: "n", space: "1", note: "Moves every later element. Use an index or a deque." },
+    { call: "s += c  in a loop", time: "n2", space: "n", note: "Strings are immutable. Count a copy per step; `\"\".join(parts)` instead." },
+    { call: 's[::-1]  list(s)  "".join(a)', time: "n", space: "n", note: "Each builds a new n-sized value." },
+    { call: "[f(x) for x in a]  list(a)  set(a)", time: "n", space: "n", note: "A pass and a new collection." },
+    { call: "max(a)  min(a)  sum(a)", time: "n", space: "1", note: "One pass, no copy." },
+    { call: "sorted(a)  a.sort()", time: "nlogn", space: "n", note: "Not O(n). Timsort may allocate up to n/2." },
+    { call: "a.append(x)  a.pop()", time: "1", space: "1", note: "Amortised O(1). A resize copies, but rarely: n appends cost O(n) total." },
+    { call: "x in seen  d[k]  k in d", time: "1", space: "1", note: "Average O(1) on a set or dict. The swap that fixes most O(n²) scans." },
+  ],
+  c: [
+    { call: "memcpy(d, a, n)  strdup(s)", time: "n", space: "n", note: "Copies. In recursion, every frame holds one." },
+    { call: "strlen(s)", time: "n", space: "1", note: "Scans to the 0 byte. In a loop condition: O(n²). Store the length." },
+    { call: "strcat(s, t)  in a loop", time: "n2", space: "n", note: "Scans s from the start on every call. Keep a pointer to the end." },
+    { call: "memmove(a, a + 1, n)", time: "n", space: "1", note: "Shifts every later element. Use an index." },
+    { call: "realloc(a, n + 1)  per push", time: "n2", space: "n", note: "Can copy the whole block on every push. Double the capacity instead: n pushes cost O(n) total." },
+    { call: "qsort(a, n, size, cmp)", time: "nlogn", space: "n", note: "Not O(n). The library may allocate a buffer." },
+    { call: "bsearch(&x, a, n, size, cmp)", time: "logn", space: "1", note: "Sorted input only." },
+    { call: "a + i  a[i]  *p", time: "1", space: "1", note: "Pointer arithmetic and indexing: no scan, no copy." },
+  ],
+};
 
 // Cost text: a class id prints as its label; anything else prints as O(text).
 const O = (c) => (["1", "logn", "sqrtn", "n", "nlogn", "n2", "n3", "2n", "n2n"].includes(c) ? cx(c) : `O(${c.replace(/\b([nm])\b/g, "<i>$1</i>")})`);
@@ -162,6 +375,7 @@ const body = `  <a class="skip" href="#main">Skip to the reference</a>
       <header class="th-head">
         <h1 class="title"><b>theory</b> · reading cost off code</h1>
         <nav class="toc" aria-label="Sections">${toc.map(([id, label]) => `<a href="#${id}">${label}</a>`).join("")}</nav>
+        <div class="seg th-lang" role="group" aria-label="Language">${LANGS.map(([l, label, short]) => `<button type="button" data-lang="${l}" aria-pressed="${l === "js"}" aria-label="${label}">${label === short ? label : `<span class="l-full">${label}</span><span class="l-short" aria-hidden="true">${short}</span>`}</button>`).join("")}</div>
       </header>
 
       <section id="classes" aria-labelledby="h-classes">
@@ -169,7 +383,7 @@ const body = `  <a class="skip" href="#main">Skip to the reference</a>
         <ol class="cls">
 ${CLASSES.map((c) => `          <li>
             <div class="cls-key"><b>${cx(c.id)}</b>${curve(c.id)}<span class="at">≈ ${c.at}</span></div>
-            <div class="cls-body"><p>${md(c.shape)}</p>${code(c.src)}</div>
+            <div class="cls-body"><p>${each(c.shape, md)}</p>${code(c.src)}</div>
           </li>`).join("\n")}
         </ol>
       </section>
@@ -177,7 +391,7 @@ ${CLASSES.map((c) => `          <li>
       <section id="time" aria-labelledby="h-time">
         <h2 id="h-time">reading time <span>count how often the innermost line runs</span></h2>
         <ol class="rules">
-${RULES.map((r) => `          <li><h3>${md(r.rule)}</h3>${code(r.src)}<p class="cost">${O(r.cost)}</p></li>`).join("\n")}
+${RULES.map((r) => `          <li><h3>${each(r.rule, md)}</h3>${code(r.src)}<p class="cost">${O(r.cost)}</p></li>`).join("\n")}
         </ol>
       </section>
 
@@ -186,7 +400,7 @@ ${RULES.map((r) => `          <li><h3>${md(r.rule)}</h3>${code(r.src)}<p class="
         <table class="grid rec">
           <thead><tr><th scope="col">each call makes</th><th scope="col">calls</th><th scope="col">work per call</th><th scope="col">time</th></tr></thead>
           <tbody>
-${RECURSION.map((r) => `            <tr><th scope="row"><code>${esc(r.call)}</code></th><td data-k="calls">${esc(r.calls)}</td><td data-k="per call">${esc(r.per)}</td><td class="cost">${O(r.total)}</td></tr>`).join("\n")}
+${RECURSION.map((r) => `            <tr${r.only ? ` data-code="${r.only}"` : ""}><th scope="row"><code>${each(r.call, esc)}</code></th><td data-k="calls">${esc(r.calls)}</td><td data-k="per call">${esc(r.per)}</td><td class="cost">${O(r.total)}</td></tr>`).join("\n")}
           </tbody>
         </table>
       </section>
@@ -194,7 +408,7 @@ ${RECURSION.map((r) => `            <tr><th scope="row"><code>${esc(r.call)}</co
       <section id="space" aria-labelledby="h-space">
         <h2 id="h-space">space <span>the most memory alive at one moment</span></h2>
         <ol class="rules">
-${SPACE.map((r) => `          <li><h3>${md(r.rule)}</h3>${code(r.src)}<p class="cost">${O(r.cost)}</p></li>`).join("\n")}
+${SPACE.map((r) => `          <li><h3>${each(r.rule, md)}</h3>${code(r.src)}<p class="cost">${O(r.cost)}</p></li>`).join("\n")}
         </ol>
       </section>
 
@@ -202,9 +416,9 @@ ${SPACE.map((r) => `          <li><h3>${md(r.rule)}</h3>${code(r.src)}<p class="
         <h2 id="h-traps">traps <span>one line that hides a loop or a copy</span></h2>
         <table class="grid traps">
           <thead><tr><th scope="col">call</th><th scope="col">time</th><th scope="col">space</th><th scope="col">note</th></tr></thead>
-          <tbody>
-${TRAPS.map((t) => `            <tr><th scope="row"><code>${esc(t.call).replace(/  /g, "</code> <code>")}</code></th><td data-k="time" class="cost">${O(t.time)}</td><td data-k="space" class="cost">${O(t.space)}</td><td class="note">${md(t.note)}</td></tr>`).join("\n")}
-          </tbody>
+${LANGS.map(([l]) => `          <tbody data-code="${l}">
+${TRAPS[l].map((t) => `            <tr><th scope="row"><code>${esc(t.call).replace(/  /g, "</code> <code>")}</code></th><td data-k="time" class="cost">${O(t.time)}</td><td data-k="space" class="cost">${O(t.space)}</td><td class="note">${md(t.note)}</td></tr>`).join("\n")}
+          </tbody>`).join("\n")}
         </table>
       </section>
 
@@ -215,6 +429,19 @@ ${TRAPS.map((t) => `            <tr><th scope="row"><code>${esc(t.call).replace(
   <script type="module">
     import { fetchMe, renderAccount } from "/lib/account.js";
     fetchMe().then((me) => renderAccount(document.getElementById("account"), me));
+    // The language toggle shares the app's setting (ct2:lang), so the ladder and this page agree.
+    const seg = document.querySelector(".th-lang");
+    const show = (l) => {
+      document.documentElement.dataset.code = l;
+      seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === l));
+    };
+    show(document.documentElement.dataset.code);
+    seg.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      show(b.dataset.lang);
+      try { localStorage.setItem("ct2:lang", JSON.stringify(b.dataset.lang)); } catch { /* storage off: fine */ }
+    });
   </script>`;
 
 const title = "Theory: reading complexity off code";
@@ -224,11 +451,12 @@ const alt = "A recursive sum function in white monospace on near-black, with red
 const url = SITE + "theory";
 
 const page = `<!doctype html>
-<html lang="en">
+<html lang="en" data-code="js">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- Written by scripts/theory-page.mjs; edit there. -->
+  <script>try { const l = JSON.parse(localStorage.getItem("ct2:lang")); if (l === "python" || l === "c") document.documentElement.dataset.code = l; } catch { /* storage off: JS */ }</script>
   <title>Theory · Complexity Trainer</title>
   <meta name="description" content="${esc(description)}">
   <meta name="theme-color" content="#0b0c0f">

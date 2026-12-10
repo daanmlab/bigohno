@@ -38,6 +38,24 @@ function loadCodeMirror() {
   }
   return codeMirror;
 }
+// The languages of the guess problems. A mode with a file loads only when that language shows.
+const LANGS = [
+  { id: "js", label: "JS", short: "JS", mode: "javascript" },
+  { id: "python", label: "Python", short: "Py", mode: "python" },
+  { id: "c", label: "C", short: "C", mode: "text/x-csrc", file: "clike" },
+];
+const langOf = (id) => LANGS.find((l) => l.id === id) || LANGS[0];
+const langSeg = (cls, key) => `<div class="seg${cls}" role="group" aria-label="Language">${LANGS.map((l) => `<button type="button" data-lang="${l.id}">${l[key]}</button>`).join("")}</div>`;
+const modeFiles = new Map();
+function loadMode(lang) {
+  const { file } = langOf(lang);
+  return loadCodeMirror().then(() => {
+    if (!file) return;
+    if (!modeFiles.has(file)) modeFiles.set(file, script(`vendor/codemirror/${file}.min.js`));
+    return modeFiles.get(file);
+  });
+}
+const modeReady = (lang) => !!(window.CodeMirror && window.CodeMirror.runMode && (!langOf(lang).file || window.CodeMirror.mimeModes[langOf(lang).mode]));
 // The rewrite drill's editor add-ons and stylesheet load only when the drill opens.
 let editorAssets = null;
 function loadEditorAssets() {
@@ -153,9 +171,9 @@ function comparePlot(dim, truth, pick) {
 
 // ---------- syntax highlighting ----------
 function highlightLines(code, lang) {
-  if (!(window.CodeMirror && window.CodeMirror.runMode)) return code.split("\n").map(esc);
+  if (!modeReady(lang)) return code.split("\n").map(esc);
   const lines = [[]];
-  window.CodeMirror.runMode(code, lang === "python" ? "python" : "javascript", (text, style) => {
+  window.CodeMirror.runMode(code, langOf(lang).mode, (text, style) => {
     text.split("\n").forEach((part, i) => {
       if (i > 0) lines.push([]);
       if (!part) return;
@@ -237,7 +255,7 @@ function renderStatus({ path, rung, mark, lang, onLang, note }) {
   end.innerHTML = "";
   if (note) end.append(h(`<span class="lang-note">${esc(note)}</span>`));
   if (onLang) {
-    const seg = h(`<div class="seg" role="group" aria-label="Language"><button type="button" data-lang="js">JS</button><button type="button" data-lang="python">Python</button></div>`);
+    const seg = h(langSeg("", "label"));
     seg.querySelectorAll("button").forEach((b) => {
       b.setAttribute("aria-pressed", b.dataset.lang === lang);
       b.onclick = () => onLang(b.dataset.lang);
@@ -275,7 +293,7 @@ function renderLadder(p, rung, mode = "ladder") {
     <section class="stage" aria-labelledby="problem-title">
       <div class="stage-inner">
         <div class="title-row"><h1 class="title" id="problem-title" tabindex="-1"><b>${esc(p.title)}</b> · ${esc(p.difficulty)} · <i>${esc(p.n)}</i></h1>
-        <div class="seg lang-inline" role="group" aria-label="Language"><button type="button" data-lang="js">JS</button><button type="button" data-lang="python">Py</button></div></div>
+        ${langSeg(" lang-inline", "short")}</div>
         <div class="code-slot"></div>
         <div class="diag-slot" aria-live="polite"></div>
       </div>
@@ -323,14 +341,19 @@ function renderLadder(p, rung, mode = "ladder") {
   };
   const fit = () => { fitCode(codeEl, reserve()); placeMore(); };
   fitters = [fit];
-  const plain = !(window.CodeMirror && window.CodeMirror.runMode);
+  // Plain code paints first; the highlighter for this language redraws it when it arrives.
+  const highlight = () => {
+    if (modeReady(lang)) return;
+    const want = lang;
+    loadMode(want).then(() => { if (current === root && lang === want) draw(); });
+  };
   root._afterMount = () => {
     measureCh(); fit();
     document.fonts && document.fonts.ready.then(() => { measureCh(); fit(); });
-    if (plain) loadCodeMirror().then(() => { if (current === root) draw(); });
+    highlight();
   };
 
-  const setLang = (l) => { lang = l; store.set("lang", l); draw(); status(); syncInline(); };
+  const setLang = (l) => { lang = l; store.set("lang", l); draw(); status(); syncInline(); highlight(); };
   const status = () => renderStatus({
     path: solo ? null : "ladder",
     rung: solo ? null : checked ? result.next : rung,
@@ -420,7 +443,7 @@ function renderLadder(p, rung, mode = "ladder") {
       : "the next one is easier.";
     const diag = h(`<div class="diag" tabindex="-1" style="--k:${codeEl.dataset.notes}">
       ${line("time")}${line("space")}
-      <p class="sub"><span class="n">= note:</span> ${esc(p.summary)}</p>
+      <p class="sub"><span class="n">= note:</span> ${esc((p.langSummary && p.langSummary[lang]) || p.summary)}</p>
       <div class="plots">${comparePlot("time", p.time, ok.time ? null : pick.time)}${comparePlot("space", p.space, ok.space ? null : pick.space)}</div>
       <p class="help-line"><span class="k h">help:</span> ${help}</p>
     </div>`);
@@ -665,7 +688,7 @@ function renderChange(p) {
     <section class="stage" aria-label="Rewrite">
       <div class="stage-inner">
         <h1 class="title" tabindex="-1"><b>${esc(p.title)}</b> · ${esc(p.difficulty)} · <i>${esc(p.n)}</i></h1>
-        ${store.get("lang", "js") === "python" ? `<p class="diag lang-diag"><span class="k n">note:</span> rewrites run in JavaScript only. The ladder keeps your Python setting.</p>` : ""}
+        ${langOf(store.get("lang", "js")).id !== "js" ? `<p class="diag lang-diag"><span class="k n">note:</span> rewrites run in JavaScript only. The ladder keeps your ${esc(langOf(store.get("lang", "js")).label)} setting.</p>` : ""}
         <p class="task">${esc(p.task)}</p>
         <div class="targets">${targets}</div>
         <div class="editor">

@@ -23,5 +23,14 @@ export default {
             if nums[i] + nums[j] == target:     @@ Runs n(n−1)/2 times in total.
                 count += 1                      @@ ]]
     return count                                @@ Constants and halves drop out: O(n²) time, O(1) space.`,
+    c: `int countPairsWithSum(const int *nums, int n, int target) {
+  int count = 0;
+  for (int i = 0; i < n; i++) {                 @@ [n] Outer loop: n passes.
+    for (int j = i + 1; j < n; j++) {           @@ [n − i] Inner loop starts after i, so it shrinks each time.
+      if (nums[i] + nums[j] == target) count++; @@ Runs n(n−1)/2 times in total. ]]
+    }
+  }
+  return count;                                 @@ Constants and halves drop out: O(n²) time, O(1) space.
+}`,
   },
 };

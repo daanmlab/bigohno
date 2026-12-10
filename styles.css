@@ -141,7 +141,7 @@ main { flex: 1; display: flex; outline: none; }
   padding-left: calc((var(--ind, 0) + 2) * 1ch);
   text-indent: calc((var(--ind, 0) + 2) * -1ch);
 }
-.tok-keyword, .tok-builtin, .tok-atom { color: var(--kw); }
+.tok-keyword, .tok-builtin, .tok-atom, .tok-type { color: var(--kw); }
 .tok-comment { color: var(--quiet); }
 .tok-string { color: var(--str); }
 .mark .src { font-weight: 700; line-height: 1; padding-top: 0.05em; }
@@ -551,6 +551,12 @@ main { flex: 1; display: flex; outline: none; }
 .grid td.cost { color: var(--ink); }
 .traps tbody th { display: flex; flex-wrap: wrap; gap: 2px 0; }
 .th-end { margin-top: 40px; display: flex; }
+/* Every example ships in each language; <html data-code> picks the one on screen. */
+:root[data-code="js"] .theory [data-code]:not([data-code="js"]),
+:root[data-code="python"] .theory [data-code]:not([data-code="python"]),
+:root[data-code="c"] .theory [data-code]:not([data-code="c"]) { display: none; }
+.th-lang { margin-left: auto; align-self: center; }
+.th-lang .l-short { display: none; }
 /* Wide screens: the classes sit in two columns, so all nine fit in about two screens. */
 @media (min-width: 1180px) {
   .cls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; }
@@ -562,6 +568,10 @@ main { flex: 1; display: flex; outline: none; }
   .th-head { gap: 8px 16px; }
   .theory .title { font-size: 13px; }
   .toc { font-size: 12px; gap: 4px 14px; }
+  .th-lang button { min-width: 44px; padding: 9px 10px; }
+  .th-lang button::after { inset: -4px 0; }
+  .th-lang .l-full { display: none; }
+  .th-lang .l-short { display: inline; }
   .theory section { padding-top: 26px; }
   .theory h2 { font-size: 13px; }
   .theory h3, .cls-body p { font-size: 13px; }

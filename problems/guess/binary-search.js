@@ -29,5 +29,16 @@ export default {
         else:
             hi = mid - 1                  @@ Drop the right half. ]
     return -1`,
+    c: `int search(const int *sorted, int n, int target) {
+  int lo = 0;                             @@ Two indexes: O(1) space.
+  int hi = n - 1;
+  while (lo <= hi) {                      @@ [log n] The range halves each pass: n, n/2, n/4 … 1.
+    int mid = lo + (hi - lo) / 2;         @@ Middle of the current range.
+    if (sorted[mid] == target) return mid;
+    if (sorted[mid] < target) lo = mid + 1;   @@ Drop the left half.
+    else hi = mid - 1;                    @@ Drop the right half. ]
+  }
+  return -1;
+}`,
   },
 };

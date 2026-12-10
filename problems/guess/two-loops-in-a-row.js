@@ -26,5 +26,15 @@ export default {
     for x in nums:                    @@ [n] Second loop: another n passes, not n × n.
         hi = max(hi, x)               @@ ]
     return lo, hi                     @@ Total n + n = 2n. Drop the constant: O(n).`,
+    c: `void minAndMax(const int *nums, int n, int *min, int *max) {
+  *min = INT_MAX;                        @@ Two numbers, written through pointers: O(1) space.
+  *max = INT_MIN;
+  for (int i = 0; i < n; i++) {          @@ [n] First loop: n passes.
+    if (nums[i] < *min) *min = nums[i];  @@ ]
+  }
+  for (int i = 0; i < n; i++) {          @@ [n] Second loop: another n passes, not n × n.
+    if (nums[i] > *max) *max = nums[i];  @@ ]
+  }
+}                                        @@ Total n + n = 2n. Drop the constant: O(n).`,
   },
 };

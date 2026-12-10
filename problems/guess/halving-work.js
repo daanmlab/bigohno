@@ -28,5 +28,14 @@ export default {
     mid = (lo + hi) // 2
     return evens + count_even(nums, lo, mid) @@ One recursive call on half the range. Work: n + n/2 + n/4 + … ≤ 2n.
                                              @@ The halving chain is log₂ n frames deep: O(log n) space.`,
+    c: `int countEven(const int *nums, int lo, int hi) {
+  if (hi - lo <= 1) return hi > lo && nums[lo] % 2 == 0;
+  int evens = 0;
+  for (int i = lo; i < hi; i++) {            @@ [hi − lo] Scans the whole current range.
+    if (nums[i] % 2 == 0) evens++;           @@ ]
+  }
+  int mid = lo + (hi - lo) / 2;
+  return evens + countEven(nums, lo, mid);   @@ One recursive call on half the range. Work: n + n/2 + n/4 + … ≤ 2n.
+}                                            @@ The halving chain is log₂ n frames deep: O(log n) space.`,
   },
 };

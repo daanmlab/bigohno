@@ -16,5 +16,9 @@ export default {
         return n
     return fib(n - 1) + fib(n - 2)    @@ Two recursive calls per call: the tree branches twice per level, about 2ⁿ calls.
                                       @@ The deepest chain is fib(n) → fib(n−1) → … → fib(1): n stack frames.`,
+    c: `long fib(int n) {
+  if (n < 2) return n;                @@ Base case: the leaves of the call tree.
+  return fib(n - 1) + fib(n - 2);     @@ Two recursive calls per call: the tree branches twice per level, about 2ⁿ calls.
+}                                     @@ The deepest chain is fib(n) → fib(n−1) → … → fib(1): n stack frames.`,
   },
 };

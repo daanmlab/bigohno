@@ -151,7 +151,7 @@ Class ids: `1`, `logn`, `sqrtn`, `n`, `nlogn`, `n2`, `n3`, `2n`, `n2n`.
 
 ### Annotations
 
-Code in `code.js`, `code.python` and `reference` carries notes after `@@`:
+Code in `code.js`, `code.python`, `code.c` and `reference` carries notes after `@@`:
 
 ```
 for (const x of nums) {   @@ [n] Runs once per element.
@@ -163,6 +163,10 @@ for (const x of nums) {   @@ [n] Runs once per element.
 - `[label]` at the start of a note opens a loop bracket with multiplier `label`.
 - Each `]` at the end of a note closes one bracket after that line. A note must not otherwise
   end with `]`.
+
+A guess problem needs all three: `code.js`, `code.python` and `code.c`. The C version passes
+the length in and spells out what a JS built-in hides: a copy is `malloc` plus `memcpy`, a
+search is a loop. When `summary` names a JS built-in, `langSummary.c` gives the C wording.
 
 ### Change-mode fields
 

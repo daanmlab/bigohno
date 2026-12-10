@@ -19,5 +19,11 @@ export default {
     first = items[0]                  @@ Index access jumps straight to the slot.
     last = items[-1]                  @@ Negative index is still one jump.
     return first + last               @@ No loop anywhere, so the cost never grows with n.`,
+    c: `int firstAndLast(const int *items, int n) {
+  if (n == 0) return 0;                  @@ C passes the length in: reading n is O(1).
+  int first = items[0];                  @@ Index access jumps straight to the slot.
+  int last = items[n - 1];               @@ Still one jump, even for the last slot.
+  return first + last;                   @@ No loop anywhere, so the cost never grows with n.
+}`,
   },
 };

@@ -27,5 +27,16 @@ export default {
             for k in range(n):               @@ [n] One dot product of length n per cell.
                 c[i][j] += a[i][k] * b[k][j] @@ Runs n × n × n times. ]]]
     return c`,
+    c: `double *multiply(const double *a, const double *b, int n) {
+  double *c = calloc((size_t)n * n, sizeof *c);   @@ The result has n × n cells, zeroed: O(n²) space.
+  for (int i = 0; i < n; i++) {              @@ [n] Rows.
+    for (int j = 0; j < n; j++) {            @@ [n] Columns.
+      for (int k = 0; k < n; k++) {          @@ [n] One dot product of length n per cell.
+        c[i * n + j] += a[i * n + k] * b[k * n + j];  @@ Runs n × n × n times. ]]]
+      }
+    }
+  }
+  return c;                                  @@ Row-major: cell (i, j) lives at i * n + j.
+}`,
   },
 };

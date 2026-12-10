@@ -22,5 +22,15 @@ export default {
         for b in nums:                       @@ [n] n passes for each a.
             sums.append(a + b)               @@ One new element per pass: n² elements. ]]
     return sums`,
+    c: `int *pairSums(const int *nums, int n) {
+  int *sums = malloc((size_t)n * n * sizeof *sums);  @@ Room for n × n numbers: O(n²) space.
+  int k = 0;
+  for (int i = 0; i < n; i++) {              @@ [n] n passes.
+    for (int j = 0; j < n; j++) {            @@ [n] n passes for each i.
+      sums[k++] = nums[i] + nums[j];         @@ One new element per pass: n² elements. ]]
+    }
+  }
+  return sums;
+}`,
   },
 };

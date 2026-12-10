@@ -19,5 +19,12 @@ export default {
     for i in range(len(items) - 1, -1, -1):     @@ [n] One pass, from the back.
         out.append(items[i])                    @@ append is O(1) amortised; it adds one element. ]
     return out`,
+    c: `int *reversed(const int *items, int n) {
+  int *out = malloc(n * sizeof *out);   @@ A new block of n ints: O(n) space.
+  for (int i = 0; i < n; i++) {         @@ [n] One pass.
+    out[i] = items[n - 1 - i];          @@ One write per pass, from the back of items. ]
+  }
+  return out;                           @@ The caller frees it.
+}`,
   },
 };

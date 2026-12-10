@@ -23,5 +23,12 @@ export default {
             return False
         d += 1                               @@ ]
     return True                              @@ One counter: O(1) space.`,
+    c: `bool isPrime(long n) {
+  if (n < 2) return false;
+  for (long d = 2; d * d <= n; d++) {        @@ [√n] Stops once d² > n: about √n passes.
+    if (n % d == 0) return false;            @@ Constant work per pass. ]
+  }
+  return true;                               @@ One counter: O(1) space.
+}`,
   },
 };

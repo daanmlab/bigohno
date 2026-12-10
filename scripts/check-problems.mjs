@@ -16,7 +16,8 @@ for (const id of guess) {
   const p = (await import(`../problems/guess/${id}.js`)).default;
   if (p.id !== id) fail(`${id}: id mismatch`);
   if (!byId[p.time] || !byId[p.space]) fail(`${id}: unknown class`);
-  for (const lang of ["js", "python"]) {
+  for (const lang of ["js", "python", "c"]) {
+    if (typeof p.code[lang] !== "string") { fail(`${id}: no ${lang} version`); continue; }
     const { lines, brackets } = parseAnnotated(p.code[lang]);
     if (!lines.some((l) => l.note)) fail(`${id}/${lang}: no notes`);
     for (const b of brackets) if (b.to < b.from) fail(`${id}/${lang}: bad bracket`);
