@@ -38,6 +38,8 @@
   --status-h: 52px;
   --rail-w: 344px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --acct-h: 34px;
+  --acct-off: 0px;
   font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -184,7 +186,7 @@ main { flex: 1; display: flex; outline: none; }
 /* more below: a hairline strip pinned to the bottom of the screen while the summary is out of view */
 .more {
   position: sticky;
-  bottom: calc(var(--sheet-h, 0px) - var(--tuck, 0px));
+  bottom: calc(var(--sheet-h, 0px) - var(--tuck, 0px) + var(--acct-off));
   z-index: 1;
   margin: 24px -48px -56px -40px;
   padding: 11px 48px calc(11px + var(--tuck, 0px)) 40px;
@@ -272,13 +274,13 @@ main { flex: 1; display: flex; outline: none; }
 .share .hint { text-align: left; min-height: 0; }
 .hint { font-size: 12px; color: var(--quiet); text-align: center; min-height: 1.5em; }
 /* The quiet sign-in: a text link, never a second button. */
-.signin, .signout {
+.signin {
   justify-self: start; position: relative;
   font-size: 13px; color: var(--dim); text-decoration: underline; text-decoration-color: var(--rule-strong);
   background: none; border: 0; padding: 0; cursor: pointer;
 }
-.signin::after, .signout::after { content: ""; position: absolute; inset: -12px -4px; }
-@media (hover: hover) { .signin:hover, .signout:hover { color: var(--ink); text-decoration-color: currentColor; } }
+.signin::after { content: ""; position: absolute; inset: -12px -4px; }
+@media (hover: hover) { .signin:hover { color: var(--ink); text-decoration-color: currentColor; } }
 
 /* ---------- result page (/u/<login>, rendered by the Worker) ---------- */
 .who { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
@@ -291,8 +293,6 @@ main { flex: 1; display: flex; outline: none; }
 .climb .lbl { flex: none; width: 8ch; color: var(--dim); }
 .climb .bar { flex: 0 1 32ch; height: 6px; background: var(--rule); border-radius: 1px; overflow: hidden; }
 .climb .bar span { display: block; height: 100%; background: var(--ink); }
-.result-screen .rail form { display: contents; }
-.result-screen .signout { align-self: flex-start; }
 .message-screen .stage-inner { margin: auto 0; }
 .kbd-hint { margin-top: -16px; min-height: 0; }
 .verdict { font-weight: 700; font-size: 15px; line-height: 1.4; }
@@ -362,6 +362,34 @@ main { flex: 1; display: flex; outline: none; }
 .reference h2 { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
 .reference > p { font-size: 14px; color: var(--dim); max-width: 64ch; margin-bottom: 18px; }
 .empty { color: var(--quiet); font-size: 13px; margin-top: 18px; max-width: 64ch; }
+
+/* ---------- account corner ----------
+   A quiet line fixed at the bottom left: sign in, or the avatar and login with sign out.
+   The layout reserves its height (--acct-off), so it never covers code or controls. */
+.has-acct { --acct-off: calc(var(--acct-h) + env(safe-area-inset-bottom)); }
+.account { display: none; }
+.has-acct .account {
+  position: fixed; left: 0; right: var(--rail-w); bottom: 0; z-index: 4;
+  height: var(--acct-off);
+  padding: 0 40px env(safe-area-inset-bottom);
+  display: flex; align-items: center; gap: 14px;
+  font-size: 12px; line-height: 1; color: var(--quiet);
+  background: var(--ground);
+  border-top: 1px solid var(--rule);
+}
+.account form { display: contents; }
+.acct-in, .acct-me, .acct-out {
+  position: relative; display: inline-flex; align-items: center; gap: 8px;
+  color: var(--quiet); text-decoration: none; white-space: nowrap;
+  background: none; border: 0; padding: 0; font-size: 12px; cursor: pointer;
+}
+.acct-me { color: var(--dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.acct-me img { flex: none; width: 18px; height: 18px; border-radius: var(--radius); border: 1px solid var(--rule); background: var(--raise); }
+.acct-in::after, .acct-me::after, .acct-out::after { content: ""; position: absolute; inset: -9px -4px; }
+@media (hover: hover) { .acct-in:hover, .acct-me:hover, .acct-out:hover { color: var(--ink); } }
+@media (min-width: 761px) {
+  .has-acct .stage { padding-bottom: calc(56px + var(--acct-off)); }
+}
 
 /* ---------- laptop heights ---------- */
 @media (max-height: 760px) and (min-width: 761px) {
@@ -440,6 +468,11 @@ main { flex: 1; display: flex; outline: none; }
   .CodeMirror { font-size: 13px; }
   .CodeMirror-scroll { min-height: 160px; }
   .task, .targets { font-size: 13px; }
+  .has-acct { --acct-h: 32px; }
+  .has-acct .account { right: 0; padding-left: 16px; padding-right: 16px; }
+  .has-acct main { padding-bottom: var(--acct-off); }
+  .has-acct .screen { min-height: calc(100dvh - var(--status-h) - var(--acct-off)); }
+  .has-acct .rail { bottom: var(--acct-off); padding-bottom: 12px; }
 }
 @media (max-width: 380px) {
   .status { gap: 10px; }

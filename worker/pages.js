@@ -42,7 +42,7 @@ ${head}
   <link rel="preload" href="/assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
 </head>
-<body class="${extraClass}">
+<body class="has-acct ${extraClass}">
   <header class="status">
     <a class="brand" href="/"><b>complexity</b> <span>trainer</span></a>
     <div class="status-end">${status}</div>
@@ -50,6 +50,11 @@ ${head}
   <main id="main">
 ${body}
   </main>
+  <footer class="account" id="account" aria-label="Account"></footer>
+  <script type="module">
+    import { fetchMe, renderAccount } from "/lib/account.js";
+    fetchMe().then((me) => renderAccount(document.getElementById("account"), me));
+  </script>
 </body>
 </html>
 `;
@@ -105,7 +110,6 @@ export function resultPage(row, { own }) {
           <button type="button" class="btn quiet" data-share data-url="${esc(url)}" data-text="${esc(shareText)}">${own ? "Share your result" : "Copy link"}</button>
           <p class="hint" aria-live="polite"></p>
         </div>
-        ${own ? `<form method="post" action="/auth/logout"><button type="submit" class="signout">sign out</button></form>` : ""}
       </aside>
     </div>
     <script>

@@ -1,5 +1,6 @@
 import { guess as guessIds, change as changeIds, ladder as ladderIds } from "./problems/index.js";
 import { CLASSES, byId, html as cxHtml, classify, rank, parseAnnotated, stripMarkers } from "./lib/complexity.js";
+import { fetchMe, renderAccount } from "./lib/account.js";
 
 // ---------- data ----------
 // Problems load on demand: the ladder needs one file to paint, the rest load when the browser is idle.
@@ -81,12 +82,17 @@ const saveClimb = () => store.set("climb", climb);
 // ---------- account (optional) ----------
 // On bigohno.dev the Worker answers /api/me. A signed-in viewer's progress goes to their public
 // result page at /u/<login>. A plain static server has no /api: the sign-in action stays hidden.
+// The account corner at the bottom left shows the same state on every view.
 const account = { available: false, login: null };
-const accountReady = fetch("/api/me", { credentials: "same-origin" }).then(async (r) => {
-  if (!(r.headers.get("Content-Type") || "").includes("json")) return;
-  account.available = true;
-  account.login = (await r.json()).login || null;
-}).catch(() => {});
+const accountReady = fetchMe().then((me) => {
+  Object.assign(account, me);
+  const el = $("#account");
+  renderAccount(el, me, signInHref());
+  // The sign-in link carries the progress at the moment of the click.
+  const link = el && el.querySelector(".acct-in");
+  if (link) link.addEventListener("click", () => { link.href = signInHref(); });
+  if (!me.available) fitters.forEach((f) => f());
+});
 const progress = () => ({ opener: climb.openerResult || null, height: climb.best || 0 });
 function pushProgress() {
   if (!account.login) return;
@@ -117,6 +123,8 @@ const noMotion = params.has("pick");
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const scrollBehavior = () => (reducedMotion() ? "auto" : "smooth");
 const isPhone = () => window.matchMedia("(max-width: 760px)").matches;
+// The account corner is fixed over the bottom of the screen; the code fits above it.
+const acctHeight = () => document.getElementById("account")?.offsetHeight || 0;
 
 // ---------- growth curves ----------
 // Each class drawn over n = 1..16. Choices normalise each curve on its own, so the shape shows.
@@ -229,7 +237,7 @@ function fitCode(codeEl, reserve = 0) {
   const cols = +codeEl.dataset.cols + 3.5;
   let fs = avail / (cols * chRatio);
   const rows = +codeEl.dataset.rows;
-  const height = window.innerHeight - $(".status").offsetHeight - reserve - 150;
+  const height = window.innerHeight - $(".status").offsetHeight - acctHeight() - reserve - 150;
   if (height > 120) fs = Math.min(fs, height / (rows * 1.7));
   // Same size before and after an answer; the stage scrolls when the diagnostic is long.
   fs = Math.max(phone ? 12 : Math.min(20, avail / (cols * chRatio)), Math.min(phone ? 17 : 30, fs));
@@ -319,7 +327,7 @@ function renderLadder(p, rung, mode = "ladder") {
     if (seen) seen.disconnect();
     const target = $(".diag .help-line", root);
     if (!target || !("IntersectionObserver" in window)) return;
-    seen = new IntersectionObserver(([e]) => more.classList.toggle("gone", e.isIntersecting), { rootMargin: `0px 0px -${sh + 8}px 0px` });
+    seen = new IntersectionObserver(([e]) => more.classList.toggle("gone", e.isIntersecting), { rootMargin: `0px 0px -${sh + acctHeight() + 8}px 0px` });
     seen.observe(target);
   }
 

@@ -124,9 +124,11 @@ try {
   check("result page has og and twitter tags", /property="og:image" content="https:\/\/bigohno\.dev\/u\/Test-User\/og\.png\?v=\d+"/.test(html) && html.includes('name="twitter:card" content="summary_large_image"'));
   check("result page shows the verdict and the bar", html.includes("named both costs") && html.includes('role="progressbar"'));
   check("result page says no rung and prints no level count", !/rung/i.test(html) && !/\b\d+\s*(of|\/)\s*7\b/.test(html));
-  check("a visitor sees no sign-out", !html.includes("sign out"));
-  r = await get("/u/Test-User", { headers: { Cookie: sess } });
-  check("the owner sees sign-out", (await r.text()).includes("sign out"));
+  check("result page has the account corner", html.includes('id="account"') && html.includes("/lib/account.js"));
+  r = await get("/lib/account.js");
+  check("the account corner script is served", r.status === 200 && (await r.text()).includes("/auth/logout"));
+  r = await get("/");
+  check("the app has the account corner", (await r.text()).includes('id="account"'));
 
   r = await get("/u/Test-User/og.png");
   const png = new Uint8Array(await r.arrayBuffer());
