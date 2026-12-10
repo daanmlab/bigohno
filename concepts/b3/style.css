@@ -21,7 +21,7 @@ body { background: var(--ground); color: var(--ink); font: 400 14px/1.6 "Geist M
 .status { display: flex; gap: 18px; align-items: center; padding: 10px 32px; border-bottom: 1px solid var(--rule); font-size: 12.5px; color: var(--muted); flex: none; }
 .status b { color: var(--ink); font-weight: 600; }
 .status .ladder { margin-left: auto; letter-spacing: 0.08em; color: var(--ink); font-weight: 700; }
-.status .ladder .off { color: oklch(60% 0.012 260); font-weight: 400; }
+.status .ladder .off { color: oklch(52% 0.012 260); font-weight: 400; }
 .status .ladder .x { color: var(--err); }
 .log { flex: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 32px 0; }
 .log.top { justify-content: flex-start; padding-top: 18px; }
