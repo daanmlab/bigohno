@@ -9,7 +9,8 @@ A small static site for practising Big-O time and space complexity.
 - **Rewrite drill** (code name `change`, route `#/change`): rewrite a function to hit a target complexity. The site runs your code
   against test cases, compares it with a reference on large inputs, and measures how it grows.
 
-There is no backend. Local use needs no build step; the deploy copies the public files into `dist/`.
+The trainer itself runs in the browser and needs no account. On bigohno.dev a Cloudflare Worker adds one
+optional feature: sign in with GitHub to share a result page at `/u/<login>`.
 
 ## Run it
 
@@ -19,6 +20,10 @@ The page loads problem files as ES modules, so it needs an HTTP server. Opening
 1. `cd` into this folder.
 2. Run `python3 -m http.server 8765` (or `npx serve -l 8765`).
 3. Open <http://localhost:8765>.
+
+A plain static server serves `/` and `/p/<id>/` only. A reload on `/rewrite/<id>` needs the Worker's
+fallback, and sign-in needs the Worker too. For the full site, run
+`node scripts/build-dist.mjs && npx -y wrangler@4 dev` and open <http://localhost:8787>.
 
 To share it from a machine without a public address, put a tunnel in front of the server, for
 example `ssh -R 80:localhost:8765 nokey@localhost.run` or `cloudflared tunnel --url http://localhost:8765`.
@@ -32,12 +37,57 @@ example `ssh -R 80:localhost:8765 nokey@localhost.run` or `cloudflared tunnel --
   Its DNS zone is on the same account.
 - The ngrok URL is only a local preview of this machine. Do not share it.
 
-`worker/index.js` runs first on every request. It sends `www` to the apex domain and passes all
-other requests to the static assets. A path that is not in `dist/` gets a 404.
+`worker/index.js` runs first on every request:
+
+- `www` goes to the apex domain with a 301.
+- `/auth/login`, `/auth/callback`, `/auth/logout`: sign in with GitHub (see below).
+- `/api/me` and `/api/progress`: the signed-in user's result.
+- `/u/<login>` and `/u/<login>/og.png`: the public result page and its preview image.
+- Everything else comes from the static assets in `dist/`. `/rewrite` and `/rewrite/<id>` fall back to
+  `index.html`, because the app routes them in the browser. Any other missing path gets a 404 page.
+
+### Sign in with GitHub to share
+
+- The trainer works the same without sign-in. The sign-in link shows only where the Worker answers `/api/me`.
+- GitHub OAuth asks for no scopes, so it reads only the public profile. The access token is used once
+  and is not stored.
+- The session is a signed, HttpOnly, Secure, SameSite=Lax cookie (`sess`, 30 days). The OAuth `state`
+  rides in a second signed cookie (`oauth`, 10 minutes) and must match on the callback.
+- D1 database `bigohno` (binding `DB`, schema in `migrations/`) keeps one row per GitHub user:
+  id, login, avatar URL, the opener result (`hit` or `miss`), the ladder height (0 to 7) and the update time.
+- The client sends its progress at sign-in and after each answer. The server accepts only an opener
+  result of `hit` or `miss` and an integer height from 0 to 7. The first opener result stays; the height only goes up.
+- `/u/<login>` shows the avatar, the opener function, hit or miss, and the height as a bar. Its og image is
+  rendered in the Worker (SVG to PNG with `@resvg/resvg-wasm` and two static Geist Mono weights in
+  `worker/fonts/`) and cached at the edge per update.
+- Test: `node scripts/build-dist.mjs && node scripts/test-worker.mjs`. It runs `wrangler dev` with a mock GitHub
+  and a throwaway local D1, and walks sign-in, the progress API, the result page and the og image.
+
+#### Owner setup (once)
+
+`SESSION_SECRET` is already set. Sign-in answers 503 "Sign-in is not set up yet" until these steps are done.
+
+1. Open <https://github.com/settings/applications/new> (Settings, Developer settings, OAuth Apps, New OAuth App).
+2. Application name: `Complexity Trainer`.
+3. Homepage URL: `https://bigohno.dev`.
+4. Authorization callback URL: `https://bigohno.dev/auth/callback`.
+5. Leave "Enable Device Flow" off. Select **Register application**.
+6. Copy the **Client ID**. Select **Generate a new client secret** and copy the secret.
+7. In this folder, run each command and paste the value when it asks:
+
+   ```sh
+   npx -y wrangler@4 secret put GITHUB_CLIENT_ID
+   npx -y wrangler@4 secret put GITHUB_CLIENT_SECRET
+   ```
+
+8. Open <https://bigohno.dev>, answer the first function and select **Sign in with GitHub to share**.
+
+To rotate the session key (this signs everyone out): `openssl rand -base64 48 | tr -d '\n' | npx -y wrangler@4 secret put SESSION_SECRET`.
+After a schema change in `migrations/`: `npx -y wrangler@4 d1 migrations apply bigohno --remote`.
 
 `scripts/build-dist.mjs` copies only the public files into `dist/`: `index.html`, `app.js`,
-`styles.css`, `lib/`, `problems/`, `vendor/`, `assets/` and `p/`. Notes, concepts, scripts,
-`PRODUCT.md`, `DESIGN.md` and agent folders stay out. Build and redeploy in one command:
+`styles.css`, `lib/`, `problems/`, `vendor/`, `assets/` and `p/`. Notes, concepts, scripts, the Worker,
+`PRODUCT.md`, `DESIGN.md` and agent folders stay out. Run `npm install` once first: the Worker bundles `@resvg/resvg-wasm`. Build and redeploy in one command:
 
 ```sh
 node scripts/share-pages.mjs && node scripts/build-dist.mjs && npx -y wrangler@4 deploy
@@ -47,17 +97,22 @@ Add a new public file or folder to the `PUBLIC` list in `scripts/build-dist.mjs`
 
 ## Routes
 
-- `#/`: the opener on a first visit, the ladder after it.
-- `#/ladder`: the ladder at the saved place.
-- `#/guess/<id>`: one problem on its own, with no ladder. A returning visitor's climb does not move.
-- `#/change/<id>`: the rewrite drill.
+Clean paths with the History API. Back, forward and reload work on each one.
+
+- `/`: the opener on a first visit, the ladder after it.
+- `/p/<id>/`: one problem on its own, with no ladder. A returning visitor's climb does not move.
+- `/rewrite/<id>`: the rewrite drill. `/rewrite` opens the first problem.
+- `/u/<login>`: a shared result (rendered by the Worker).
+
+Old hash links (`#/ladder`, `#/guess/<id>`, `#/change/<id>`) move to their clean path on load.
 
 ## Link previews
 
 `scripts/share-pages.mjs` holds `SITE_URL`, the one place for the public address. It writes the
-`og:` and `twitter:` tags in `index.html` and one page per ladder problem at `p/<id>/index.html`.
-Crawlers ignore the part after `#`, so those pages give each problem its own preview, then send
-the visitor on to `#/guess/<id>`. The share action after a solo hit or a clear of the hardest problem uses them.
+`og:` and `twitter:` tags in `index.html` and one copy of the app page per ladder problem at
+`p/<id>/index.html`, with that problem's title and preview tags. The app opens `/p/<id>/` as that problem
+on its own. The share action after a solo hit or a clear of the hardest problem uses them. Result pages at
+`/u/<login>` carry their own tags and image (see Hosting).
 
 1. Change `SITE_URL` when the public address changes. It is `https://bigohno.dev/` now.
 2. Run `node scripts/share-pages.mjs`.
@@ -129,7 +184,9 @@ for (const x of nums) {   @@ [n] Runs once per element.
 - `lib/complexity.js`: classes, the curve fit and the annotation parser.
 - `problems/`: 19 guess problems and 9 change problems.
 - `scripts/build-dist.mjs`: copies the public files into `dist/` for the deploy.
-- `worker/index.js`, `wrangler.jsonc`: the `bigohno` Worker that serves `dist/`.
+- `worker/`, `wrangler.jsonc`: the `bigohno` Worker: routing, GitHub sign-in (`auth.js`, `session.js`),
+  results in D1 (`results.js`, `migrations/`), the result page (`pages.js`) and its og image (`og.js`).
+- `scripts/test-worker.mjs`: the Worker test with a mock GitHub.
 - `vendor/`: CodeMirror 5 and acorn, vendored so the site works offline.
 - `docs/screenshots/`: screenshots of both modes: desktop, dark mode and mobile.
 - `DESIGN.md`: the visual system (ruled index cards in a cobalt card box).

@@ -12,5 +12,18 @@
   "routes": [
     { "pattern": "bigohno.dev", "custom_domain": true },
     { "pattern": "www.bigohno.dev", "custom_domain": true }
-  ]
+  ],
+  // Shared results: one row per GitHub user. Schema in migrations/.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bigohno",
+      "database_id": "a3cfb4c6-cbe7-4e5e-9495-1e3e275a925b",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // The og image renderer bundles two static Geist Mono weights.
+  "rules": [{ "type": "Data", "globs": ["**/*.ttf"], "fallthrough": true }],
+  "observability": { "enabled": true }
+  // Secrets, set with `npx wrangler secret put <NAME>`: GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, SESSION_SECRET.
 }

@@ -279,6 +279,12 @@ The verdict, in compiler grammar.
 - A growth table follows: 12px tabular figures, right-aligned, a hairline under the header, slow rows in red.
 - A 2px progress bar in `rule` fills with ink while the measurement runs.
 
+### Sharing and the Result Page
+- **Sign-in link:** "Sign in with GitHub to share" is a 13px `dim` text link with a `rule-strong` underline, never a second button. It sits under the share button, or alone under the primary button after the opener or a new best. Signed in, it becomes the quiet button "Share your result".
+- **Result page** (`/u/<login>`, rendered by the Worker with this stylesheet): the same stage and rail. The title row is a 40px avatar (4px corner, hairline) and `@login · problem · difficulty`. The opener function sits at display size with no carets, so the answer stays unspoiled. The verdict prints in compiler grammar: `ok:` for a hit, `error:` for a miss, `note:` before an answer.
+- **Height bar:** one 6px bar, up to 32ch, `rule` track and `ink` fill, labelled "ladder" in `dim` at the 8ch key column. No count and no level number; screen readers get words ("partway up").
+- **Preview image:** 1200x630, the same composition in the same tokens: avatar and login, the function at 30px, the verdict line, the bar, and `bigohno.dev`.
+
 ## Do's and Don'ts
 
 ### Do:

@@ -1,0 +1,12 @@
+{
+  "name": "complexity-trainer",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/share-pages.mjs && node scripts/build-dist.mjs",
+    "deploy": "npm run build && npx -y wrangler@4 deploy",
+    "test": "node scripts/check-problems.mjs && node scripts/test-worker.mjs"
+  },
+  "dependencies": {
+    "@resvg/resvg-wasm": "2.6.2"
+  }
+}

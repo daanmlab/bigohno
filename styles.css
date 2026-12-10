@@ -271,6 +271,29 @@ main { flex: 1; display: flex; outline: none; }
 .share { display: grid; gap: 6px; }
 .share .hint { text-align: left; min-height: 0; }
 .hint { font-size: 12px; color: var(--quiet); text-align: center; min-height: 1.5em; }
+/* The quiet sign-in: a text link, never a second button. */
+.signin, .signout {
+  justify-self: start; position: relative;
+  font-size: 13px; color: var(--dim); text-decoration: underline; text-decoration-color: var(--rule-strong);
+  background: none; border: 0; padding: 0; cursor: pointer;
+}
+.signin::after, .signout::after { content: ""; position: absolute; inset: -12px -4px; }
+@media (hover: hover) { .signin:hover, .signout:hover { color: var(--ink); text-decoration-color: currentColor; } }
+
+/* ---------- result page (/u/<login>, rendered by the Worker) ---------- */
+.who { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
+.who img { flex: none; width: 40px; height: 40px; border-radius: var(--radius); border: 1px solid var(--rule); background: var(--raise); }
+.who h1 { font-size: 14px; font-weight: 400; line-height: 1.55; color: var(--dim); text-wrap: balance; }
+.who h1 b { color: var(--ink); font-weight: 600; }
+.who h1 i { font-style: normal; white-space: nowrap; }
+.result-code { --fs: clamp(15px, calc((100vw - var(--rail-w) - 88px) / 26), 28px); }
+.diag .climb { display: flex; align-items: center; padding-left: 0; text-indent: 0; margin-top: 10px; }
+.climb .lbl { flex: none; width: 8ch; color: var(--dim); }
+.climb .bar { flex: 0 1 32ch; height: 6px; background: var(--rule); border-radius: 1px; overflow: hidden; }
+.climb .bar span { display: block; height: 100%; background: var(--ink); }
+.result-screen .rail form { display: contents; }
+.result-screen .signout { align-self: flex-start; }
+.message-screen .stage-inner { margin: auto 0; }
 .kbd-hint { margin-top: -16px; min-height: 0; }
 .verdict { font-weight: 700; font-size: 15px; line-height: 1.4; }
 .verdict.miss { color: var(--err); }
@@ -397,6 +420,13 @@ main { flex: 1; display: flex; outline: none; }
   .choice .short { display: inline; }
   .btn { padding: 12px; }
   .hint { display: none; }
+  .share .hint:not(:empty) { display: block; }
+  .result-code { --fs: clamp(12px, calc((100vw - 32px) / 25.5), 17px); }
+  .who { margin-bottom: 14px; gap: 10px; }
+  .who img { width: 32px; height: 32px; }
+  .who h1 { font-size: 12px; }
+  .climb .lbl { width: 7ch; }
+  .result-screen .rail { gap: 10px; }
   .checked .group { display: none; }
   .checked .graded { font-size: 12px; }
   .verdict { font-size: 14px; }

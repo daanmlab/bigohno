@@ -4,3 +4,4 @@
 .impeccable/hook.cache.json
 dist/
 .wrangler
+node_modules/

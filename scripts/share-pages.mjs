@@ -1,8 +1,7 @@
 // The share layer for link previews. It writes:
 // 1. the og:/twitter: block in index.html, between the share:start and share:end comments;
-// 2. one small page per ladder problem at p/<id>/index.html, with its own title and
-//    description, that sends a visitor on to #/guess/<id>.
-// Crawlers ignore the part after #, so a per-problem preview needs a real path.
+// 2. one copy of the app page per ladder problem at p/<id>/index.html, with its own title,
+//    description and preview tags. The app opens /p/<id>/ as that problem on its own.
 // Run after you change SITE_URL or the problem list: node scripts/share-pages.mjs
 import fs from "node:fs";
 import path from "node:path";
@@ -49,34 +48,20 @@ const re = /(<!-- share:start[^>]*-->\n)[\s\S]*?(\n\s*<!-- share:end -->)/;
 if (!re.test(index)) throw new Error("index.html has no share:start / share:end block");
 fs.writeFileSync(indexPath, index.replace(re, `$1${block}$2`));
 
-// 2. p/<id>/index.html
+// 2. p/<id>/index.html: the app page itself, with this problem's title and preview tags.
+// The app reads /p/<id>/ as "this problem on its own", so a shared link needs no redirect.
+const app = fs.readFileSync(indexPath, "utf8");
 fs.rmSync(path.join(root, "p"), { recursive: true, force: true });
 for (const id of guess) {
   const p = (await import(`../problems/guess/${id}.js`)).default;
-  const target = `../../#/guess/${id}`;
-  const html = `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${esc(p.title)}: name its cost · Complexity Trainer</title>
-  <meta name="description" content="${esc(`${p.title}, ${p.difficulty}. Read the function and name its time and space complexity.`)}">
-  <meta name="theme-color" content="#0b0c0f">
-${meta({
-    title: `${p.title}: can you name its time and space cost?`,
-    description: `A ${p.difficulty} function. Pick the time and space class; a miss prints carets under the costly lines.`,
-    url: `${SITE_URL}p/${id}/`,
-  })}
-  <meta http-equiv="refresh" content="0; url=${target}">
-  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-  <style>html{background:#0b0c0f;color:#f2f3f5;font:15px/1.55 ui-monospace,Menlo,monospace}body{margin:40px 16px}a{color:inherit}</style>
-  <script>location.replace(${JSON.stringify(target)});</script>
-</head>
-<body>
-  <p><a href="${target}">Open ${esc(p.title)}</a></p>
-</body>
-</html>
-`;
+  const html = app
+    .replace(/<title>[^<]*<\/title>/, `<title>${esc(p.title)}: name its cost · Complexity Trainer</title>`)
+    .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(`${p.title}, ${p.difficulty}. Read the function and name its time and space complexity.`)}">`)
+    .replace(re, `$1${meta({
+      title: `${p.title}: can you name its time and space cost?`,
+      description: `A ${p.difficulty} function. Pick the time and space class; a miss prints carets under the costly lines.`,
+      url: `${SITE_URL}p/${id}/`,
+    })}$2`);
   fs.mkdirSync(path.join(root, "p", id), { recursive: true });
   fs.writeFileSync(path.join(root, "p", id, "index.html"), html);
 }

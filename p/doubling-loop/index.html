@@ -2,10 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Doubling counter: name its cost · Complexity Trainer</title>
   <meta name="description" content="Doubling counter, easy. Read the function and name its time and space complexity.">
   <meta name="theme-color" content="#0b0c0f">
+  <!-- share:start (written by scripts/share-pages.mjs from SITE_URL; edit there) -->
   <link rel="canonical" href="https://bigohno.dev/p/doubling-loop/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Complexity Trainer">
@@ -21,12 +23,27 @@
   <meta name="twitter:description" content="A easy function. Pick the time and space class; a miss prints carets under the costly lines.">
   <meta name="twitter:image" content="https://bigohno.dev/assets/og.png">
   <meta name="twitter:image:alt" content="A recursive sum function in white monospace on near-black, with red carets under the slice call and the note: slice(1) copies n−1 elements.">
-  <meta http-equiv="refresh" content="0; url=../../#/guess/doubling-loop">
-  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-  <style>html{background:#0b0c0f;color:#f2f3f5;font:15px/1.55 ui-monospace,Menlo,monospace}body{margin:40px 16px}a{color:inherit}</style>
-  <script>location.replace("../../#/guess/doubling-loop");</script>
+  <!-- share:end -->
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="app.js">
+  <link rel="modulepreload" href="problems/index.js">
+  <link rel="modulepreload" href="lib/complexity.js">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
 </head>
 <body>
-  <p><a href="../../#/guess/doubling-loop">Open Doubling counter</a></p>
+  <a class="skip" href="#main">Skip to the function</a>
+  <header class="status">
+    <a class="brand" href="/"><b>complexity</b> <span>trainer</span></a>
+    <nav class="paths" aria-label="Drills">
+      <a href="/" data-path="ladder">ladder</a>
+      <a href="/rewrite" data-path="change"><span class="lw">rewrite</span><span class="rw"> drill</span></a>
+    </nav>
+    <div class="status-end" id="status-end"></div>
+  </header>
+  <main id="main" tabindex="-1">
+    <p class="loading" aria-live="polite">loading problems…</p>
+  </main>
 </body>
 </html>

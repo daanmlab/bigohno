@@ -73,7 +73,26 @@ const store = {
 const OPENER = ladderIds[RUNGS - 1][0];
 const saved = store.get("climb", null);
 const climb = Object.assign({ rung: 0, id: ladderIds[0][0], last: {}, opened: false }, saved, saved && saved.opened === undefined ? { opened: true } : {});
+// openerResult: "hit" or "miss" for the first answer to the opener. best: how far up the ladder
+// this viewer got (the highest step reached, or RUNGS after clearing the hardest problem).
+if (climb.best == null) climb.best = climb.rung;
 const saveClimb = () => store.set("climb", climb);
+
+// ---------- account (optional) ----------
+// On bigohno.dev the Worker answers /api/me. A signed-in viewer's progress goes to their public
+// result page at /u/<login>. A plain static server has no /api: the sign-in action stays hidden.
+const account = { available: false, login: null };
+const accountReady = fetch("/api/me", { credentials: "same-origin" }).then(async (r) => {
+  if (!(r.headers.get("Content-Type") || "").includes("json")) return;
+  account.available = true;
+  account.login = (await r.json()).login || null;
+}).catch(() => {});
+const progress = () => ({ opener: climb.openerResult || null, height: climb.best || 0 });
+function pushProgress() {
+  if (!account.login) return;
+  fetch("/api/progress", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(progress()) }).catch(() => {});
+}
+accountReady.then(pushProgress);
 function pickOnRung(rung, avoid) {
   const pool = ladderIds[rung];
   const prev = climb.last[rung];
@@ -374,14 +393,20 @@ function renderLadder(p, rung, mode = "ladder") {
     checked = true;
     armedAt = performance.now() + 700;
     climb.opened = true;
+    if (opener) climb.openerResult = both ? "hit" : "miss";
+    let newBest = false;
     if (!solo || opener) {
       climb.rung = next;
       climb.id = pickOnRung(next, p.id);
+      const height = result.cleared ? RUNGS : next;
+      newBest = !solo && height > climb.best;
+      climb.best = Math.max(climb.best, height);
     }
     saveClimb();
+    pushProgress();
     // The address bar leaves the problem link once the answer is in, so a reload does not replay it.
-    if (/^#\/guess\//.test(location.hash)) history.replaceState(null, "", location.pathname + location.search + "#/ladder");
-    await loadOne("guess", climb.id); // Load the next problem before the Continue button shows.
+    if (/^\/p\//.test(location.pathname)) history.replaceState(null, "", "/");
+    await Promise.all([loadOne("guess", climb.id), accountReady]); // Load the next problem before the Continue button shows.
 
     root.classList.add("checked");
     for (const q of ["time", "space"]) {
@@ -401,7 +426,7 @@ function renderLadder(p, rung, mode = "ladder") {
     const help = opener
       ? "a right answer brings a harder one; a miss, an easier one."
       : solo ? "continue where you left off."
-      : result.cleared ? `that was the hardest one. Continue for another, or open the <a href="#/change">rewrite drill</a>.`
+      : result.cleared ? `that was the hardest one. Continue for another, or open the <a href="/rewrite">rewrite drill</a>.`
       : both ? "the next one is harder."
       : next === rung ? "the next one is just as easy."
       : "the next one is easier.";
@@ -423,13 +448,16 @@ function renderLadder(p, rung, mode = "ladder") {
     const g = (q) => ok[q] ? `${q} <b class="ok">${esc(label(p[q]))}</b>` : `${q} <b class="e">${esc(label(pick[q]))}</b> → <b class="ok">${esc(label(p[q]))}</b>`;
     $(".graded", root).innerHTML = `${g("time")} · ${g("space")}`;
     const contLabel = opener ? "Start from the beginning" : result.cleared ? "Another hard one" : !solo && !both && next < rung ? "Try an easier one" : "Next";
-    const cont = h(`<a class="btn" href="#/ladder" data-act="continue">${contLabel} <span class="kbd">enter</span></a>`);
+    const cont = h(`<a class="btn" href="/" data-act="continue">${contLabel} <span class="kbd">enter</span></a>`);
     // A keyboard Enter right after Check would skip the diagnosis; ignore it for a moment.
     cont.onclick = (e) => { e.preventDefault(); if (e.detail === 0 && performance.now() < armedAt) return; goLadder(); };
     btn.replaceWith(cont);
     $(".kbd-hint", root)?.remove();
     hint.remove();
+    // Sharing: a problem link after a solo hit or a clear; a result link after the opener and
+    // after a new best. A result link needs a GitHub sign-in; without one the trainer is the same.
     if (both && (solo || result.cleared)) cont.after(shareBlock(p, opener || result.cleared));
+    else if (account.available && (opener || newBest)) cont.after(resultShareBlock());
 
     more = h(`<button type="button" class="more"><span><b>See why</b></span><span class="kbd">page down</span></button>`);
     more.onclick = () => { diag.scrollIntoView({ behavior: scrollBehavior(), block: "start" }); diag.focus({ preventScroll: true }); };
@@ -499,34 +527,50 @@ function renderLadder(p, rung, mode = "ladder") {
   return root;
 }
 
+// Share a link: the native share sheet on a touch screen, the clipboard elsewhere.
+async function shareLink(note, text, url, copyText) {
+  const coarse = window.matchMedia("(pointer: coarse)").matches;
+  if (coarse && navigator.share) {
+    try { await navigator.share({ title: "Complexity Trainer", text, url }); return; } catch (err) { if (err.name === "AbortError") return; }
+  }
+  try {
+    await navigator.clipboard.writeText(copyText);
+    note.textContent = "Link copied.";
+  } catch {
+    note.textContent = url;
+  }
+}
+
+// The result link: /u/<login> when signed in, otherwise a quiet sign-in that comes back to it.
+const signInHref = () => {
+  const q = new URLSearchParams({ h: String(progress().height) });
+  if (progress().opener) q.set("o", progress().opener);
+  return `/auth/login?${q}`;
+};
+function resultShareBlock() {
+  if (!account.login) return h(`<div class="share"><a class="signin" href="${esc(signInHref())}">Sign in with GitHub to share</a></div>`);
+  const url = new URL(`/u/${account.login}`, location.origin).href;
+  const box = h(`<div class="share"><button type="button" class="btn quiet" data-act="share-result">Share your result</button><p class="hint" aria-live="polite"></p></div>`);
+  $("button", box).onclick = () => shareLink($(".hint", box), "My Complexity Trainer result", url, url);
+  return box;
+}
+
 // Share a problem by its own link. The link opens the problem on its own, with no ladder.
+// A signed-in viewer shares their result page instead; it links to the same problem.
 function shareBlock(p, boast) {
-  const url = new URL(`p/${p.id}/`, location.href.replace(/[?#].*$/, "")).href;
+  if (account.login) return resultShareBlock();
+  const url = new URL(`/p/${p.id}/`, location.origin).href;
   const text = boast
     ? `Most people miss this one. ${p.title}: can you name its time and space cost?`
     : `${p.title}: can you name its time and space cost?`;
-  const box = h(`<div class="share"><button type="button" class="btn quiet" data-act="share">Share this problem</button><p class="hint" aria-live="polite"></p></div>`);
-  const note = $(".hint", box);
-  $("button", box).onclick = async () => {
-    const coarse = window.matchMedia("(pointer: coarse)").matches;
-    if (coarse && navigator.share) {
-      try { await navigator.share({ title: "Complexity Trainer", text, url }); return; } catch (err) { if (err.name === "AbortError") return; }
-    }
-    try {
-      await navigator.clipboard.writeText(`${text} ${url}`);
-      note.textContent = "Link copied.";
-    } catch {
-      note.textContent = url;
-    }
-  };
+  const box = h(`<div class="share"><button type="button" class="btn quiet" data-act="share">Share this problem</button><p class="hint" aria-live="polite"></p>${account.available ? `<a class="signin" href="${esc(signInHref())}">Sign in with GitHub to share your result</a>` : ""}</div>`);
+  $("button", box).onclick = () => shareLink($(".hint", box), text, url, `${text} ${url}`);
   return box;
 }
 
 function goLadder() {
   focusOnMount = true;
-  if (location.search) history.replaceState(null, "", location.pathname + "#/ladder");
-  if (location.hash === "#/ladder") route();
-  else location.hash = "#/ladder";
+  go("/");
 }
 
 // ---------- worker runner ----------
@@ -658,7 +702,7 @@ function renderChange(p) {
 
   renderStatus({ path: "change", note: "JavaScript only" });
   fitters = [];
-  $("#change-pick", root).onchange = (e) => { location.hash = `#/change/${e.target.value}`; };
+  $("#change-pick", root).onchange = (e) => go(`/rewrite/${e.target.value}`);
 
   const phone = window.matchMedia("(max-width: 760px)").matches;
   const cm = window.CodeMirror($(".cm", root), {
@@ -795,7 +839,7 @@ function renderChange(p) {
       }
     } else if (testsOk && r.timedOut) goals.time = false;
     const success = correct && measured && goals.time && goals.space;
-    out.push(success ? `<p><span class="k h">help:</span> target met. The reference is below. Pick another problem, or go back to the <a href="#/ladder">ladder</a>.</p>` : "");
+    out.push(success ? `<p><span class="k h">help:</span> target met. The reference is below. Pick another problem, or go back to the <a href="/">ladder</a>.</p>` : "");
     const sizes = r.sizes;
     results.innerHTML = `<div class="diag">${out.join("")}
       ${sizes.length ? `<div class="growth">${chart(sizes, base && base.sizes)}
@@ -814,10 +858,34 @@ function renderChange(p) {
 }
 
 // ---------- routing ----------
-// #/            home: the opener on a first visit, the ladder after it
-// #/ladder      the ladder at the saved rung
-// #/guess/<id>  one problem on its own (the per-problem link that sharing uses)
-// #/change/<id> the rewrite drill
+// Clean paths with the History API. The Worker serves index.html for every app path.
+// /              home: the opener on a first visit, the ladder after it
+// /p/<id>/       one problem on its own (the per-problem link that sharing uses)
+// /rewrite/<id>  the rewrite drill
+// Old hash links (#/ladder, #/guess/<id>, #/change/<id>) move to their clean path on load.
+function parsePath(pathname) {
+  if (pathname === "/" || pathname === "/index.html") return { app: true, mode: null };
+  let m = pathname.match(/^\/rewrite(?:\/([\w-]+))?\/?$/);
+  if (m) return { app: true, mode: "change", id: m[1] || "" };
+  m = pathname.match(/^\/p\/([\w-]+)\/?$/);
+  if (m) return { app: true, mode: "guess", id: m[1] };
+  return { app: false };
+}
+function go(path) {
+  focusOnMount = true;
+  if (location.pathname + location.search + location.hash !== path) history.pushState(null, "", path);
+  route().catch(failed);
+}
+function upgradeHash() {
+  const m = location.hash.match(/^#\/(guess|change|ladder)?\/?([\w-]*)/);
+  if (!m && location.hash !== "#") return false;
+  const [, mode, id] = m || [];
+  if (mode === "ladder" && !climb.opened) { climb.opened = true; saveClimb(); }
+  const path = mode === "guess" && id ? `/p/${id}/` : mode === "change" ? `/rewrite${id ? "/" + id : ""}` : "/";
+  history.replaceState(null, "", path + location.search);
+  return true;
+}
+upgradeHash();
 let current = null;
 let routeToken = 0;
 function mount(node) {
@@ -831,7 +899,7 @@ function mount(node) {
 
 async function route() {
   const token = ++routeToken;
-  const [, mode, id] = location.hash.match(/^#\/(guess|change|ladder)?\/?([\w-]*)/) || [];
+  const { mode, id } = parsePath(location.pathname);
   if (mode === "change") {
     const [list] = await Promise.all([loadAll("change", changeIds), loadEditorAssets()]);
     if (token !== routeToken) return;
@@ -839,7 +907,7 @@ async function route() {
     let p = list.find((x) => x.id === id);
     if (!p) {
       p = list[0];
-      history.replaceState(null, "", location.pathname + location.search + `#/change/${p.id}`);
+      history.replaceState(null, "", `/rewrite/${p.id}`);
     }
     mount(renderChange(p));
     document.title = `${p.title} · rewrite drill · Complexity Trainer`;
@@ -852,7 +920,6 @@ async function route() {
     mount(renderLadder(p, null, "solo"));
     document.title = `${p.title} · Complexity Trainer`;
   } else {
-    if (mode === "ladder" && !climb.opened) { climb.opened = true; saveClimb(); }
     if (rungOf(climb.id) !== climb.rung) climb.id = pickOnRung(climb.rung);
     const p = await loadOne("guess", climb.id);
     if (token !== routeToken) return;
@@ -867,7 +934,17 @@ document.addEventListener("keydown", (e) => {
   if (e.target.closest(".CodeMirror, input, select, textarea")) return;
   current && current._onKey && current._onKey(e);
 });
-window.addEventListener("hashchange", () => route().catch(failed));
+window.addEventListener("popstate", () => route().catch(failed));
+window.addEventListener("hashchange", () => { if (upgradeHash()) route().catch(failed); });
+// Links to app paths stay in the page; /u/ and /auth/ links load from the Worker.
+document.addEventListener("click", (e) => {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest("a[href]");
+  if (!a || a.target || a.origin !== location.origin || !parsePath(a.pathname).app) return;
+  e.preventDefault();
+  if (a.dataset.act === "continue") return; // Continue has its own handler.
+  go(a.pathname);
+});
 
 function failed(err) {
   $("#main").innerHTML = `<div class="stage"><div class="diag"><p><span class="k e">error:</span> problems failed to load: ${esc(err.message)}</p><p class="sub"><span class="n">= help:</span> serve this folder over HTTP (see README) instead of opening the file directly.</p></div></div>`;
