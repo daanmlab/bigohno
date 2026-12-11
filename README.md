@@ -115,6 +115,23 @@ node scripts/share-pages.mjs && node scripts/build-dist.mjs && npx -y wrangler@4
 
 Add a new public file or folder to the `PUBLIC` list in `scripts/build-dist.mjs`, or the deploy leaves it out.
 
+## Analytics
+
+bigohno.dev sends product analytics to PostHog (EU cloud). `lib/analytics.js` holds the setup.
+Local copies and other hosts send nothing.
+
+- No cookies and no local storage for PostHog: persistence is `memory`, so no consent banner.
+  Each page load is a new anonymous visitor.
+- IP addresses: turn on "Discard client IP data" in the PostHog project settings. The client cannot do it.
+- Autocapture and one `$pageview` per route, with the clean path.
+- Session replays mask every input except the rewrite drill's code editor. Replays need "Record user sessions" on in the project.
+- Events: `problem_shown`, `first_pick`, `answer_checked`, `opener_result`, `ladder_reset`,
+  `rewrite_submitted`, `rewrite_result`, `language_changed`, `theory_section_viewed`,
+  `share_clicked`, `sign_in_clicked`, `signed_in`.
+- Answers carry the problem, the picks, whether they were right, and the time taken.
+- After GitHub sign-in, the visitor is identified by GitHub login, with the avatar URL.
+- Share links carry `?ref=share`.
+
 ## Routes
 
 Clean paths with the History API. Back, forward and reload work on each one.

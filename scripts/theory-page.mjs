@@ -428,7 +428,18 @@ ${TRAPS[l].map((t) => `            <tr><th scope="row"><code>${esc(t.call).repla
   <footer class="account" id="account" aria-label="Account"></footer>
   <script type="module">
     import { fetchMe, renderAccount } from "/lib/account.js";
-    fetchMe().then((me) => renderAccount(document.getElementById("account"), me));
+    import { track, pageview, identify } from "/lib/analytics.js";
+    pageview();
+    fetchMe().then((me) => { renderAccount(document.getElementById("account"), me); identify(me); });
+    // Each section counts once, when half of it (or half the screen) is in view.
+    if ("IntersectionObserver" in window) {
+      const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        seen.unobserve(e.target);
+        track("theory_section_viewed", { section: e.target.id, language: document.documentElement.dataset.code });
+      }), { threshold: [0, 0.5], rootMargin: "0px 0px -50% 0px" });
+      document.querySelectorAll("main section[id]").forEach((s) => seen.observe(s));
+    }
     // The language toggle shares the app's setting (ct2:lang), so the ladder and this page agree.
     const seg = document.querySelector(".th-lang");
     const show = (l) => {
@@ -439,6 +450,7 @@ ${TRAPS[l].map((t) => `            <tr><th scope="row"><code>${esc(t.call).repla
     seg.addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (!b) return;
+      if (b.dataset.lang !== document.documentElement.dataset.code) track("language_changed", { from: document.documentElement.dataset.code, to: b.dataset.lang, where: "theory" });
       show(b.dataset.lang);
       try { localStorage.setItem("ct2:lang", JSON.stringify(b.dataset.lang)); } catch { /* storage off: fine */ }
     });

@@ -53,7 +53,10 @@ ${body}
   <footer class="account" id="account" aria-label="Account"></footer>
   <script type="module">
     import { fetchMe, renderAccount } from "/lib/account.js";
-    fetchMe().then((me) => renderAccount(document.getElementById("account"), me));
+    import { track, pageview, identify } from "/lib/analytics.js";
+    pageview();
+    fetchMe().then((me) => { renderAccount(document.getElementById("account"), me); identify(me); });
+    document.querySelector("[data-share]")?.addEventListener("click", () => track("share_clicked", { kind: "result", path: location.pathname }));
   </script>
 </body>
 </html>
@@ -107,7 +110,7 @@ export function resultPage(row, { own }) {
       <aside class="rail" aria-label="Actions">
         <a class="btn" href="/p/${OPENER.id}/">Try this one</a>
         <div class="share">
-          <button type="button" class="btn quiet" data-share data-url="${esc(url)}" data-text="${esc(shareText)}">${own ? "Share your result" : "Copy link"}</button>
+          <button type="button" class="btn quiet" data-share data-url="${esc(url)}?ref=share" data-text="${esc(shareText)}">${own ? "Share your result" : "Copy link"}</button>
           <p class="hint" aria-live="polite"></p>
         </div>
       </aside>

@@ -1,6 +1,7 @@
 import { guess as guessIds, change as changeIds, ladder as ladderIds } from "./problems/index.js";
 import { CLASSES, byId, html as cxHtml, classify, rank, parseAnnotated, stripMarkers, N1, fOf, LIFT, curvePoints } from "./lib/complexity.js";
 import { fetchMe, renderAccount } from "./lib/account.js";
+import { track, pageview, activeClock, identify } from "./lib/analytics.js";
 
 // ---------- data ----------
 // Problems load on demand: the ladder needs one file to paint, the rest load when the browser is idle.
@@ -104,6 +105,7 @@ const saveClimb = () => store.set("climb", climb);
 const account = { available: false, login: null };
 const accountReady = fetchMe().then((me) => {
   Object.assign(account, me);
+  identify(me);
   const el = $("#account");
   renderAccount(el, me, signInHref());
   // The sign-in link carries the progress at the moment of the click.
@@ -288,6 +290,10 @@ function renderLadder(p, rung, mode = "ladder") {
   let result = null;
   let armedAt = 0;
   let railH = 0;
+  let clock = null;
+  let firstPicked = false;
+  let attempts = 0;
+  const shownProps = () => ({ problem_id: p.id, mode: opener ? "opener" : solo ? "shared" : "ladder", language: lang, difficulty: p.difficulty, ladder_step: solo ? null : rung + 1, is_opener: opener });
 
   const root = h(`<div class="screen${solo ? " solo" : ""}">
     <section class="stage" aria-labelledby="problem-title">
@@ -348,12 +354,14 @@ function renderLadder(p, rung, mode = "ladder") {
     loadMode(want).then(() => { if (current === root && lang === want) draw(); });
   };
   root._afterMount = () => {
+    clock = activeClock();
+    track("problem_shown", shownProps());
     measureCh(); fit();
     document.fonts && document.fonts.ready.then(() => { measureCh(); fit(); });
     highlight();
   };
 
-  const setLang = (l) => { lang = l; store.set("lang", l); draw(); status(); syncInline(); highlight(); };
+  const setLang = (l) => { if (l !== lang) track("language_changed", { from: lang, to: l, where: "ladder" }); lang = l; store.set("lang", l); draw(); status(); syncInline(); highlight(); };
   const status = () => renderStatus({
     path: solo ? null : "ladder",
     rung: solo ? null : checked ? result.next : rung,
@@ -375,6 +383,8 @@ function renderLadder(p, rung, mode = "ladder") {
   function choose(q, b) {
     if (checked) return;
     pick[q] = b.dataset.id;
+    attempts++;
+    if (!firstPicked && clock) { firstPicked = true; track("first_pick", { problem_id: p.id, ms: clock.total(), axis: q }); }
     boxes[q].querySelectorAll(".choice").forEach((x) => x.setAttribute("aria-pressed", x === b));
     btn.disabled = !(pick.time && pick.space);
     hint.textContent = pick.time && pick.space ? "" : pick.time ? "now pick a space class" : pick.space ? "now pick a time class" : "pick one time and one space class";
@@ -403,6 +413,17 @@ function renderLadder(p, rung, mode = "ladder") {
     result = { ok, both, next, cleared: both && top };
     checked = true;
     armedAt = performance.now() + 700;
+    track("answer_checked", {
+      ...shownProps(),
+      ms: clock ? clock.total() : null,
+      active_ms: clock ? clock.active() : null,
+      time_pick: pick.time, space_pick: pick.space,
+      time_correct: ok.time, space_correct: ok.space, correct: both,
+      attempts,
+    });
+    clock && clock.stop();
+    if (opener) track("opener_result", { problem_id: p.id, result: both ? "hit" : "miss", language: lang });
+    if (!solo && !both && next === 0) track("ladder_reset", { problem_id: p.id, from_step: rung + 1 });
     climb.opened = true;
     if (opener) climb.openerResult = both ? "hit" : "miss";
     let newBest = false;
@@ -539,7 +560,8 @@ function renderLadder(p, rung, mode = "ladder") {
 }
 
 // Share a link: the native share sheet on a touch screen, the clipboard elsewhere.
-async function shareLink(note, text, url, copyText) {
+async function shareLink(note, text, url, copyText, kind) {
+  track("share_clicked", { kind, path: location.pathname });
   const coarse = window.matchMedia("(pointer: coarse)").matches;
   if (coarse && navigator.share) {
     try { await navigator.share({ title: "Complexity Trainer", text, url }); return; } catch (err) { if (err.name === "AbortError") return; }
@@ -560,9 +582,9 @@ const signInHref = () => {
 };
 function resultShareBlock() {
   if (!account.login) return h(`<div class="share"><a class="signin" href="${esc(signInHref())}">Sign in with GitHub to share</a></div>`);
-  const url = new URL(`/u/${account.login}`, location.origin).href;
+  const url = new URL(`/u/${account.login}?ref=share`, location.origin).href;
   const box = h(`<div class="share"><button type="button" class="btn quiet" data-act="share-result">Share your result</button><p class="hint" aria-live="polite"></p></div>`);
-  $("button", box).onclick = () => shareLink($(".hint", box), "My Complexity Trainer result", url, url);
+  $("button", box).onclick = () => shareLink($(".hint", box), "My Complexity Trainer result", url, url, "result");
   return box;
 }
 
@@ -570,12 +592,12 @@ function resultShareBlock() {
 // A signed-in viewer shares their result page instead; it links to the same problem.
 function shareBlock(p, boast) {
   if (account.login) return resultShareBlock();
-  const url = new URL(`/p/${p.id}/`, location.origin).href;
+  const url = new URL(`/p/${p.id}/?ref=share`, location.origin).href;
   const text = boast
     ? `Most people miss this one. ${p.title}: can you name its time and space cost?`
     : `${p.title}: can you name its time and space cost?`;
   const box = h(`<div class="share"><button type="button" class="btn quiet" data-act="share">Share this problem</button><p class="hint" aria-live="polite"></p>${account.available ? `<a class="signin" href="${esc(signInHref())}">Sign in with GitHub to share your result</a>` : ""}</div>`);
-  $("button", box).onclick = () => shareLink($(".hint", box), text, url, `${text} ${url}`);
+  $("button", box).onclick = () => shareLink($(".hint", box), text, url, `${text} ${url}`, "problem");
   return box;
 }
 
@@ -741,7 +763,7 @@ function renderChange(p) {
     elt.style.textIndent = -off + "px";
     elt.style.paddingLeft = 4 + off + "px";
   });
-  root._afterMount = () => { cm.refresh(); document.fonts && document.fonts.ready.then(() => cm.refresh()); };
+  root._afterMount = () => { track("problem_shown", { problem_id: p.id, mode: "rewrite", language: "js", difficulty: p.difficulty, ladder_step: null, is_opener: false }); cm.refresh(); document.fonts && document.fonts.ready.then(() => cm.refresh()); };
 
   $('[data-act="reset"]', root).onclick = () => { cm.setValue(p.start); cm.focus(); };
   const showReference = (scroll = true) => {
@@ -762,11 +784,14 @@ function renderChange(p) {
   const results = $(".results", root);
   const runBtn = $('[data-act="run"]', root);
   let running = false;
+  let runStart = 0;
 
   const runLabel = runBtn.innerHTML;
   async function run() {
     if (running) { cancelRun && cancelRun(); return; }
     running = true;
+    runStart = performance.now();
+    track("rewrite_submitted", { problem_id: p.id, code_length: cm.getValue().length });
     runBtn.innerHTML = "Cancel check";
     const total = p.sizes.length * (baselines.has(p.id) ? 1 : 2);
     let done = 0;
@@ -850,6 +875,11 @@ function renderChange(p) {
       }
     } else if (testsOk && r.timedOut) goals.time = false;
     const success = correct && measured && goals.time && goals.space;
+    track("rewrite_result", {
+      problem_id: p.id, ms: Math.round(performance.now() - runStart), passed: success,
+      tests_passed: passed, tests_total: p.tests.length, measured_time: measured ? r.time : null, measured_space: measured ? r.space : null,
+      timed_out: r.timedOut, cancelled: r.cancelled, compile_error: !!compileErr, code_length: cm.getValue().length,
+    });
     out.push(success ? `<p><span class="k h">help:</span> target met. The reference is below. Pick another problem, or go back to the <a href="/">ladder</a>.</p>` : "");
     const sizes = r.sizes;
     results.innerHTML = `<div class="diag">${out.join("")}
@@ -902,6 +932,7 @@ let routeToken = 0;
 function mount(node) {
   $("#main").replaceChildren(node);
   current = node;
+  pageview();
   window.scrollTo(0, 0);
   node._afterMount && node._afterMount();
   if (focusOnMount) $("h1", node)?.focus({ preventScroll: true });
