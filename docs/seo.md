@@ -115,7 +115,21 @@ Lighthouse SEO scored 100 already: it checks the basics, not content or discover
 
 ### After
 
-AFTER_PLACEHOLDER
+Live after deploy `cb5806ec-52d8-4aed-beca-b6b9e04335b3`. Lighthouse 12, mobile, two runs each:
+
+| Page | Performance | Accessibility | Best practices | SEO | LCP | TBT | CLS |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `/` | 97, 86 | 100 | 96 | 100 | 1.8 s, 4.0 s | 140 ms, 90 ms | 0 |
+| `/theory` | 94, 94 | 100 | 96 | 100 | 2.9 s, 2.9 s | 130 ms | 0 |
+| `/p/merge-sort/` | 97 | 100 | 96 | 100 | 1.9 s | 120 ms | 0 |
+
+- `/`: the prerendered title now paints with the first frame. The second run measured the app's own
+  title, drawn a moment later, as the LCP; Lighthouse's simulated throttling swings between the two.
+- `/theory`: the LCP element and its HTML size (about 9.5 KB with Brotli) did not change. The
+  measured render delay was 330 ms against 170 ms before, so treat the drop as run-to-run noise.
+- Without JavaScript, every sitemap page now carries its `h1`, its content, a canonical, and JSON-LD.
+- The first deploy cost `/theory` 4 accessibility points: the new "questions" link wrapped the contents
+  list on phones, and the tap areas overlapped. The second commit fixed it.
 
 ## Known gaps
 
