@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { html as cx, curvePoints } from "../lib/complexity.js";
-import { SITE, esc, highlight, ANCHOR, jsonLd } from "./html.mjs";
+import { SITE, AUTHOR, esc, highlight, ANCHOR, jsonLd } from "./html.mjs";
 import { guess } from "../problems/index.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -480,6 +480,7 @@ const ld = [
     image: SITE + "assets/og.png",
     about: [{ "@type": "Thing", name: "Big O notation" }, { "@type": "Thing", name: "Time complexity" }, { "@type": "Thing", name: "Space complexity" }],
     isAccessibleForFree: true,
+    author: AUTHOR,
     publisher: { "@type": "Organization", name: "Complexity Trainer", url: SITE },
   },
   {

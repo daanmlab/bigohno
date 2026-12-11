@@ -177,6 +177,8 @@ try {
   check("result page has the account corner", html.includes('id="account"') && html.includes("/lib/account.js"));
   r = await get("/lib/account.js");
   check("the account corner script is served", r.status === 200 && (await r.text()).includes("/auth/logout"));
+  r = await get("/lib/account.js");
+  check("the account corner links the author's site", (await r.text()).includes('href="https://daanbalm.com" rel="author"'));
   r = await get("/");
   check("the app has the account corner", (await r.text()).includes('id="account"'));
 

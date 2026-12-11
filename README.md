@@ -16,7 +16,7 @@ Problems come in JavaScript, Python and C.
 The trainer runs in the browser and needs no account. A Cloudflare Worker adds one
 optional feature: sign in with GitHub to share a result page at `/u/<login>`.
 
-Released under the MIT license (see `LICENSE`). Issues and pull requests are welcome, new problems especially.
+Made by Daan Balm (<https://daanbalm.com>). Released under the MIT license (see `LICENSE`). Issues and pull requests are welcome, new problems especially.
 
 ## Run it locally
 

@@ -3,6 +3,8 @@
 import { parseAnnotated, caretsFor, isCostly, CLASSES, byId, curvePoints } from "../lib/complexity.js";
 
 export const SITE = "https://bigohno.dev/";
+// The author, for the JSON-LD on every page.
+export const AUTHOR = { "@type": "Person", name: "Daan Balm", url: "https://daanbalm.com" };
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 // The languages, in toggle order: [id, label, short label].

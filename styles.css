@@ -384,7 +384,7 @@ main { flex: 1; display: flex; outline: none; }
   background: none; border: 0; padding: 0; font-size: 12px; cursor: pointer;
 }
 .acct-me { color: var(--dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.acct-src { margin-left: auto; }
+.acct-src:not(.acct-by) { margin-left: auto; }
 .acct-me img { flex: none; width: 18px; height: 18px; border-radius: var(--radius); border: 1px solid var(--rule); background: var(--raise); }
 .acct-in::after, .acct-me::after, .acct-out::after, .acct-src::after { content: ""; position: absolute; inset: -9px -4px; }
 @media (hover: hover) { .acct-in:hover, .acct-me:hover, .acct-out:hover, .acct-src:hover { color: var(--ink); } }

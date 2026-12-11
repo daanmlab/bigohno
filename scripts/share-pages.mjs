@@ -13,7 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { guess, ladder } from "../problems/index.js";
-import { SITE, esc, LANGS, ANCHOR, label, problemCode, problemScreen, jsonLd } from "./html.mjs";
+import { SITE, AUTHOR, esc, LANGS, ANCHOR, label, problemCode, problemScreen, jsonLd } from "./html.mjs";
 import { CLASSES } from "../lib/complexity.js";
 
 // The one place the public address lives: the custom domain of the bigohno Worker.
@@ -94,6 +94,7 @@ const home = searchText("index.html", homeTitle, homeDescription)(template)
         inLanguage: "en",
         isAccessibleForFree: true,
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        author: AUTHOR,
         about: [{ "@type": "Thing", name: "Big O notation" }, { "@type": "Thing", name: "Time complexity" }, { "@type": "Thing", name: "Space complexity" }],
       },
     ],
@@ -156,6 +157,7 @@ problems.forEach((p, i) => {
         isAccessibleForFree: true,
         about: [{ "@type": "Thing", name: "Time complexity" }, { "@type": "Thing", name: "Space complexity" }],
         hasPart: [question("time", p.time), question("space", p.space)],
+        author: AUTHOR,
       }],
     })}$2`)
     .replace(PRE, `$1\n    ${problemScreen(p)}$2`)
