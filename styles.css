@@ -378,15 +378,16 @@ main { flex: 1; display: flex; outline: none; }
   border-top: 1px solid var(--rule);
 }
 .account form { display: contents; }
-.acct-in, .acct-me, .acct-out {
+.acct-in, .acct-me, .acct-out, .acct-src {
   position: relative; display: inline-flex; align-items: center; gap: 8px;
   color: var(--quiet); text-decoration: none; white-space: nowrap;
   background: none; border: 0; padding: 0; font-size: 12px; cursor: pointer;
 }
 .acct-me { color: var(--dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.acct-src { margin-left: auto; }
 .acct-me img { flex: none; width: 18px; height: 18px; border-radius: var(--radius); border: 1px solid var(--rule); background: var(--raise); }
-.acct-in::after, .acct-me::after, .acct-out::after { content: ""; position: absolute; inset: -9px -4px; }
-@media (hover: hover) { .acct-in:hover, .acct-me:hover, .acct-out:hover { color: var(--ink); } }
+.acct-in::after, .acct-me::after, .acct-out::after, .acct-src::after { content: ""; position: absolute; inset: -9px -4px; }
+@media (hover: hover) { .acct-in:hover, .acct-me:hover, .acct-out:hover, .acct-src:hover { color: var(--ink); } }
 @media (min-width: 761px) {
   .has-acct .stage { padding-bottom: calc(56px + var(--acct-off)); }
 }
