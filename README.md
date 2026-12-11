@@ -119,8 +119,14 @@ Add a new public file or folder to the `PUBLIC` list in `scripts/build-dist.mjs`
 
 ## Analytics
 
-bigohno.dev sends product analytics to PostHog (EU cloud). `lib/analytics.js` holds the setup.
+bigohno.dev sends product analytics to PostHog (EU cloud). `lib/relay.js` holds the setup.
 Local copies and other hosts send nothing.
+
+- The pages never depend on it. They load `lib/relay.js` with `import()` after the first render.
+  If a content blocker drops the file, events go nowhere and the page works the same.
+  Do not give an optional module a static import, and keep words such as "analytics" out of its path.
+- PostHog loads first-party through the Worker: `/relay/static/*` goes to `eu-assets.i.posthog.com`,
+  and the rest of `/relay/*` goes to `eu.i.posthog.com` (`worker/relay.js`).
 
 - No cookies and no local storage for PostHog: persistence is `memory`, so no consent banner.
   Each page load is a new anonymous visitor.

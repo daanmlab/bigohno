@@ -1,11 +1,12 @@
 // The bigohno Worker. Static assets from dist/ serve the trainer itself.
 // The Worker adds: the www redirect, the index.html fallback for app paths, sign-in with GitHub,
-// the progress API, and the public result pages at /u/<login> with their og images.
+// the progress API, the PostHog proxy at /relay, and the public result pages at /u/<login> with their og images.
 // The trainer works without sign-in.
 import { login, callback, logout, currentUser } from "./auth.js";
 import { cleanProgress, saveProgress, findByLogin, findById, LOGIN_RE } from "./results.js";
 import { resultPage, messagePage } from "./pages.js";
 import { renderOg } from "./og.js";
+import { relay, RELAY } from "./relay.js";
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
@@ -18,6 +19,8 @@ export default {
     }
     const { pathname } = url;
     const method = request.method;
+
+    if (pathname === RELAY || pathname.startsWith(RELAY + "/")) return relay(request, ctx);
 
     if (pathname === "/auth/login" && method === "GET") return login(request, env);
     if (pathname === "/auth/callback" && method === "GET") return callback(request, env);

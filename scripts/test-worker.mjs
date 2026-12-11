@@ -187,6 +187,24 @@ try {
   check("og image is a PNG", r.status === 200 && r.headers.get("Content-Type") === "image/png" && png[1] === 0x50 && png[2] === 0x4e && png[3] === 0x47);
   if (process.env.OG_OUT) fs.writeFileSync(process.env.OG_OUT, png);
 
+  // The PostHog proxy (worker/relay.js). These checks reach PostHog's EU hosts over the network.
+  r = await get("/relay/static/array.js");
+  check("/relay/static/* serves the PostHog library", r.status === 200 && /javascript/.test(r.headers.get("Content-Type") || "") && (await r.text()).includes("posthog"));
+  r = await get("/relay/i/v0/e/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: "sess=should-not-leave" },
+    body: JSON.stringify({ api_key: "phc_mAnUKkNbMJAxzsLRKKhDc5iSzAynD9yQeG7qKGwNzvJf", event: "worker_test", distinct_id: "worker-test", properties: { $process_person_profile: false } }),
+  });
+  check("/relay/* forwards a capture to PostHog", r.status === 200, `${r.status} ${await r.clone().text()}`);
+  check("the proxy passes no cookie back", !r.headers.get("Set-Cookie"));
+  r = await get("/lib/relay.js");
+  check("the event module is served under a neutral name", r.status === 200 && (await r.text()).includes("/relay"));
+  r = await get("/lib/analytics.js");
+  check("no file named analytics.js is served", r.status === 404);
+  r = await get("/");
+  const app = await get("/app.js").then((x) => x.text());
+  check("app.js has no static import of an optional module", !/^import .*(relay|account)\.js/m.test(app) && app.includes('import("./lib/relay.js")'));
+
   r = await get("/u/nobody-here");
   check("an unknown login is a 404 page", r.status === 404);
   r = await get("/u/bad..name");

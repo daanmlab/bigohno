@@ -1,7 +1,49 @@
 import { guess as guessIds, change as changeIds, ladder as ladderIds } from "./problems/index.js";
 import { CLASSES, byId, html as cxHtml, classify, rank, parseAnnotated, stripMarkers, N1, fOf, LIFT, curvePoints, caretsFor, isCostly } from "./lib/complexity.js";
-import { fetchMe, renderAccount } from "./lib/account.js";
-import { track, pageview, activeClock, identify } from "./lib/analytics.js";
+
+// ---------- optional modules ----------
+// Nothing optional is a static import: a content blocker that drops one file must not stop the
+// app from rendering. Product events and the account corner load with import() and fail silently.
+// Calls made before lib/relay.js arrives wait in a queue. If it never arrives, they go nowhere.
+let relay = null;
+const relayQueue = [];
+const relayCall = (name, ...args) => {
+  if (relay) { try { relay[name](...args); } catch { /* events never break the page */ } }
+  else if (relayQueue.length < 200) relayQueue.push([name, args]);
+};
+const track = (...a) => relayCall("track", ...a);
+const pageview = () => relayCall("pageview");
+const identify = (me) => relayCall("identify", me);
+function loadRelay() {
+  import("./lib/relay.js").then((m) => {
+    relay = m;
+    relayQueue.splice(0).forEach(([name, args]) => relayCall(name, ...args));
+  }).catch(() => { relayQueue.length = 0; });
+}
+
+// Milliseconds since start, counting only time the tab was visible. The think time is app logic,
+// so it lives here and not in lib/relay.js.
+function activeClock() {
+  const start = performance.now();
+  let active = 0;
+  let since = document.visibilityState === "visible" ? start : null;
+  const onVis = () => {
+    const now = performance.now();
+    if (document.visibilityState === "visible") since = now;
+    else if (since != null) { active += now - since; since = null; }
+  };
+  document.addEventListener("visibilitychange", onVis);
+  return {
+    total: () => Math.round(performance.now() - start),
+    active: () => Math.round(active + (since != null ? performance.now() - since : 0)),
+    stop: () => document.removeEventListener("visibilitychange", onVis),
+  };
+}
+
+// The account module: without it the viewer is signed out and the corner stays empty.
+const accountModule = import("./lib/account.js").catch(() => null);
+const fetchMe = () => accountModule.then((m) => (m ? m.fetchMe() : { available: false, login: null })).catch(() => ({ available: false, login: null }));
+const renderAccount = (...a) => accountModule.then((m) => { try { m && m.renderAccount(...a); } catch { /* corner stays empty */ } });
 
 // ---------- data ----------
 // Problems load on demand: the ladder needs one file to paint, the rest load when the browser is idle.
@@ -107,11 +149,12 @@ const accountReady = fetchMe().then((me) => {
   Object.assign(account, me);
   identify(me);
   const el = $("#account");
-  renderAccount(el, me, signInHref());
-  // The sign-in link carries the progress at the moment of the click.
-  const link = el && el.querySelector(".acct-in");
-  if (link) link.addEventListener("click", () => { link.href = signInHref(); });
-  if (!me.available) fitters.forEach((f) => f());
+  renderAccount(el, me, signInHref()).then(() => {
+    // The sign-in link carries the progress at the moment of the click.
+    const link = el && el.querySelector(".acct-in");
+    if (link) link.addEventListener("click", () => { link.href = signInHref(); });
+    if (!me.available) fitters.forEach((f) => f());
+  });
 });
 const progress = () => ({ opener: climb.openerResult || null, height: climb.best || 0 });
 function pushProgress() {
@@ -911,7 +954,8 @@ function parsePath(pathname) {
 function go(path) {
   focusOnMount = true;
   if (location.pathname + location.search + location.hash !== path) history.pushState(null, "", path);
-  route().catch(failed);
+  // Product events load once the first view is on screen.
+route().catch(failed).finally(() => whenIdle(loadRelay));
 }
 function upgradeHash() {
   const m = location.hash.match(/^#\/(guess|change|ladder)?\/?([\w-]*)/);
@@ -977,7 +1021,8 @@ document.addEventListener("keydown", (e) => {
   current && current._onKey && current._onKey(e);
 });
 window.addEventListener("popstate", () => route().catch(failed));
-window.addEventListener("hashchange", () => { if (upgradeHash()) route().catch(failed); });
+window.addEventListener("hashchange", () => { if (upgradeHash()) // Product events load once the first view is on screen.
+route().catch(failed).finally(() => whenIdle(loadRelay)); });
 // Links to app paths stay in the page; /u/ and /auth/ links load from the Worker.
 document.addEventListener("click", (e) => {
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -997,4 +1042,5 @@ $(".skip").onclick = (e) => {
   const t = $("#main h1") || $("#main");
   t.focus();
 };
-route().catch(failed);
+// Product events load once the first view is on screen.
+route().catch(failed).finally(() => whenIdle(loadRelay));

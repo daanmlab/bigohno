@@ -52,10 +52,15 @@ ${body}
   </main>
   <footer class="account" id="account" aria-label="Account"></footer>
   <script type="module">
-    import { fetchMe, renderAccount } from "/lib/account.js";
-    import { track, pageview, identify } from "/lib/analytics.js";
-    pageview();
-    fetchMe().then((me) => { renderAccount(document.getElementById("account"), me); identify(me); });
+    // Optional modules load with import(): a blocked file leaves the page working.
+    const relay = import("/lib/relay.js").catch(() => null);
+    const track = (...a) => relay.then((m) => m && m.track(...a)).catch(() => {});
+    relay.then((m) => m && m.pageview()).catch(() => {});
+    import("/lib/account.js").then(async ({ fetchMe, renderAccount }) => {
+      const me = await fetchMe();
+      renderAccount(document.getElementById("account"), me);
+      relay.then((m) => m && m.identify(me)).catch(() => {});
+    }).catch(() => {});
     document.querySelector("[data-share]")?.addEventListener("click", () => track("share_clicked", { kind: "result", path: location.pathname }));
   </script>
 </body>
