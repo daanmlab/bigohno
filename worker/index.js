@@ -53,17 +53,34 @@ export default {
       const s = await currentUser(request, env);
       const own = !!s && s.id === row.github_id;
       return new Response(resultPage(row, { own }), {
-        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": own ? "private, no-store" : "public, max-age=60", Vary: "Cookie" },
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": own ? "private, no-store" : "public, max-age=60", Vary: "Cookie", "X-Robots-Tag": "noindex" },
       });
     }
 
     // Static files first. The app's own paths fall back to index.html; the app routes them.
     const res = await env.ASSETS.fetch(request);
-    if (res.status !== 404) return res;
+    if (res.status !== 404) return withCache(pathname, res);
     if (APP_PATH.test(pathname) && (method === "GET" || method === "HEAD")) return env.ASSETS.fetch(new Request(`${url.origin}/`, request));
     return messagePage(404, "Nothing at this address.", "");
   },
 };
+
+// Static assets revalidate by ETag on every load by default. Files that never change under
+// the same name get a long browser cache. Code (HTML, JS, CSS) keeps the default, so a deploy
+// shows at once and the module files never mix versions.
+const LONG_CACHE = [
+  [/^\/assets\/fonts\//, "public, max-age=31536000, immutable"],
+  [/^\/vendor\//, "public, max-age=2592000, stale-while-revalidate=86400"],
+  [/^\/assets\/.+\.(png|svg)$/, "public, max-age=86400, stale-while-revalidate=604800"],
+  [/^\/(robots\.txt|sitemap\.xml)$/, "public, max-age=3600"],
+];
+function withCache(pathname, res) {
+  const rule = res.status === 200 && LONG_CACHE.find(([re]) => re.test(pathname));
+  if (!rule) return res;
+  const out = new Response(res.body, res);
+  out.headers.set("Cache-Control", rule[1]);
+  return out;
+}
 
 // Paths the app routes in the browser (see parsePath in app.js). /p/<id>/ pages are real files.
 const APP_PATH = /^\/rewrite(?:\/[\w-]+)?\/?$/;

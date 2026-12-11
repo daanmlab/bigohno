@@ -6,32 +6,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { html as cx, curvePoints } from "../lib/complexity.js";
+import { SITE, esc, highlight, ANCHOR, jsonLd } from "./html.mjs";
+import { guess } from "../problems/index.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SITE = "https://bigohno.dev/";
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 // The languages, in toggle order. The page renders every example in each of them; CSS shows the
 // one in <html data-code>, which the shared "lang" setting of the app picks (key ct2:lang).
 const LANGS = [["js", "JS", "JS"], ["python", "Python", "Py"], ["c", "C", "C"]];
-
-// The Grey Syntax Rule: keywords dim, strings take the warm tint, comments quiet, the rest ink.
-const WORDS = {
-  js: "function|return|if|else|for|while|const|let|var|of|in|new",
-  python: "def|return|if|elif|else|for|while|in|not|and|or|is|None|True|False|lambda|del",
-  c: "int|long|char|double|float|void|bool|size_t|const|unsigned|return|if|else|for|while|sizeof|true|false",
-};
-const COMMENT = { js: "//.*$", python: "#.*$", c: "//.*$" };
-const TOKEN = Object.fromEntries(Object.keys(WORDS).map((l) => [l, new RegExp(`(${COMMENT[l]}|"[^"]*"|'[^']*'|\\b(?:${WORDS[l]})\\b)`)]));
-function highlight(line, lang) {
-  return line.split(TOKEN[lang]).map((part, i) => {
-    if (!part) return "";
-    if (i % 2 === 0) return esc(part);
-    if (/^(\/\/|#)/.test(part)) return `<span class="tok-comment">${esc(part)}</span>`;
-    if (/^["']/.test(part)) return `<span class="tok-string">${esc(part)}</span>`;
-    return `<span class="tok-keyword">${esc(part)}</span>`;
-  }).join("");
-}
 const block = (src, lang) => `<div class="code ex" data-code="${lang}">${src.split("\n").map((l, i) =>
   `<div class="row" style="--ind:${l.match(/^ */)[0].length}"><span class="no" aria-hidden="true">${i + 1}</span><span class="src">${highlight(l, lang) || " "}</span></div>`).join("")}</div>`;
 const code = (src) => LANGS.map(([l]) => block(src[l], l)).join("");
@@ -359,7 +341,27 @@ const TRAPS = {
 // Cost text: a class id prints as its label; anything else prints as O(text).
 const O = (c) => (["1", "logn", "sqrtn", "n", "nlogn", "n2", "n3", "2n", "n2n"].includes(c) ? cx(c) : `O(${c.replace(/\b([nm])\b/g, "<i>$1</i>")})`);
 
-const toc = [["classes", "classes"], ["time", "reading time"], ["recursion", "recursion"], ["space", "space"], ["traps", "traps"]];
+// ---------- 5. questions ----------
+// Plain answers to the questions people search for. The FAQPage data below repeats them word for word.
+const QUESTIONS = [
+  { q: "What is Big O notation?", a: "A bound on how the work grows with the input. Keep the top term, drop the constants: 3n² + n + 5 steps is O(n²)." },
+  { q: "How do I find the time complexity of a function?", a: "Count how often the innermost line runs as a function of n. Nested loops multiply, loops in a row add, a halving loop is log n. See [reading time](#time)." },
+  { q: "What is space complexity?", a: "The most extra memory alive at one moment: copies, sets and maps, the output, and the call stack. See [space](#space)." },
+  { q: "Does recursion cost space?", a: "Yes. Every live call holds a stack frame, so the cost is the deepest chain of calls, not the total count. Naive Fibonacci makes 2ⁿ calls but needs O(n) space." },
+  { q: "Is O(n log n) faster than O(n²)?", a: "For large n, yes. At n = 1,000, n log n is about 10,000 steps and n² is 10⁶." },
+  { q: "How do I practise Big O?", a: "Read a function, name its time and space class, then check. [The ladder](/) gives a harder function after a right answer and an easier one after a miss." },
+];
+const link = (s) => md(s).replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
+const plain = (s) => s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1");
+
+// The ladder problems whose time is this class, linked from that class.
+const problems = await Promise.all(guess.map(async (id) => (await import(`../problems/guess/${id}.js`)).default));
+const practice = (cls) => {
+  const list = problems.filter((p) => p.time === cls);
+  return list.length ? `<p class="practice">practice: ${list.map((p) => `<a href="/p/${p.id}/">${esc(p.title)}</a>`).join(", ")}</p>` : "";
+};
+
+const toc = [["classes", "classes"], ["time", "reading time"], ["recursion", "recursion"], ["space", "space"], ["traps", "traps"], ["questions", "questions"]];
 
 const body = `  <a class="skip" href="#main">Skip to the reference</a>
   <header class="status">
@@ -381,9 +383,9 @@ const body = `  <a class="skip" href="#main">Skip to the reference</a>
       <section id="classes" aria-labelledby="h-classes">
         <h2 id="h-classes">classes <span>slowest growth first · steps at n = 1,000</span></h2>
         <ol class="cls">
-${CLASSES.map((c) => `          <li>
+${CLASSES.map((c) => `          <li id="${ANCHOR[c.id]}">
             <div class="cls-key"><b>${cx(c.id)}</b>${curve(c.id)}<span class="at">≈ ${c.at}</span></div>
-            <div class="cls-body"><p>${each(c.shape, md)}</p>${code(c.src)}</div>
+            <div class="cls-body"><p>${each(c.shape, md)}</p>${code(c.src)}${practice(c.id)}</div>
           </li>`).join("\n")}
         </ol>
       </section>
@@ -422,6 +424,13 @@ ${TRAPS[l].map((t) => `            <tr><th scope="row"><code>${esc(t.call).repla
         </table>
       </section>
 
+      <section id="questions" aria-labelledby="h-questions">
+        <h2 id="h-questions">questions</h2>
+        <dl class="faq">
+${QUESTIONS.map((x) => `          <dt>${esc(x.q)}</dt><dd>${link(x.a)}</dd>`).join("\n")}
+        </dl>
+      </section>
+
       <p class="th-end"><a class="btn" href="/">Back to the ladder</a></p>
     </article>
   </main>
@@ -456,8 +465,29 @@ ${TRAPS[l].map((t) => `            <tr><th scope="row"><code>${esc(t.call).repla
     });
   </script>`;
 
-const title = "Theory: reading complexity off code";
-const description = "Each growth class with the code shape that makes it, the rules for reading time and space, and the built-ins that hide a loop or a copy.";
+// Search title and description: under 60 and 155 characters.
+const title = "Big O Notation: Time and Space Complexity from Code";
+const description = "Learn time complexity from code: each Big O class with the loop that makes it, rules for time and space, recursion, and calls that hide a loop.";
+if (title.length > 60 || description.length > 155) throw new Error("theory: title or description too long");
+const ld = [
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: title,
+    description,
+    url: SITE + "theory",
+    inLanguage: "en",
+    image: SITE + "assets/og.png",
+    about: [{ "@type": "Thing", name: "Big O notation" }, { "@type": "Thing", name: "Time complexity" }, { "@type": "Thing", name: "Space complexity" }],
+    isAccessibleForFree: true,
+    publisher: { "@type": "Organization", name: "Complexity Trainer", url: SITE },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: QUESTIONS.map((x) => ({ "@type": "Question", name: x.q, acceptedAnswer: { "@type": "Answer", text: plain(x.a) } })),
+  },
+];
 const image = SITE + "assets/og.png";
 const alt = "A recursive sum function in white monospace on near-black, with red carets under the slice call and the note: slice(1) copies n−1 elements.";
 const url = SITE + "theory";
@@ -469,7 +499,7 @@ const page = `<!doctype html>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- Written by scripts/theory-page.mjs; edit there. -->
   <script>try { const l = JSON.parse(localStorage.getItem("ct2:lang")); if (l === "python" || l === "c") document.documentElement.dataset.code = l; } catch { /* storage off: JS */ }</script>
-  <title>Theory · Complexity Trainer</title>
+  <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}">
   <meta name="theme-color" content="#0b0c0f">
   <link rel="canonical" href="${url}">
@@ -487,6 +517,7 @@ const page = `<!doctype html>
   <meta name="twitter:description" content="${esc(description)}">
   <meta name="twitter:image" content="${image}">
   <meta name="twitter:image:alt" content="${esc(alt)}">
+  ${ld.map(jsonLd).join("\n  ")}
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">

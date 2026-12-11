@@ -80,6 +80,44 @@ try {
   check("an unknown path is a 404", r.status === 404);
   r = await get("/app.js");
   check("static files still serve", r.status === 200 && /javascript/.test(r.headers.get("Content-Type")));
+  // ---- search: robots, sitemap, canonical, noindex, prerender ----
+  r = await get("/robots.txt");
+  const robots = await r.text();
+  check("robots.txt allows the site, keeps out /api/ and /auth/, names the sitemap", r.status === 200 && /User-agent: \*/.test(robots) && robots.includes("Disallow: /api/") && robots.includes("Disallow: /auth/") && !/Disallow: \/\s*$/m.test(robots) && robots.includes("Sitemap: https://bigohno.dev/sitemap.xml"));
+  r = await get("/sitemap.xml");
+  const sitemap = await r.text();
+  const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  const { guess: guessIds } = await import("../problems/index.js");
+  check("sitemap.xml lists /, /theory and every problem page", r.status === 200 && /xml/.test(r.headers.get("Content-Type")) && locs.includes("https://bigohno.dev/") && locs.includes("https://bigohno.dev/theory") && guessIds.every((id) => locs.includes(`https://bigohno.dev/p/${id}/`)), locs.join(" "));
+  check("sitemap.xml leaves out /u/, /rewrite and /api/", !locs.some((u) => /\/(u|rewrite|api|auth)\b/.test(new URL(u).pathname)));
+  for (const u of locs) {
+    r = await get(new URL(u).pathname);
+    const page = await r.text();
+    const canon = page.match(/<link rel="canonical" href="([^"]+)">/);
+    const title = (page.match(/<title>([^<]*)<\/title>/) || [])[1] || "";
+    const desc = (page.match(/<meta name="description" content="([^"]*)">/) || [])[1] || "";
+    check(`${u}: 200, canonical to itself, indexable`, r.status === 200 && canon && canon[1] === u && !/name="robots"[^>]*noindex/.test(page) && !r.headers.get("X-Robots-Tag"), `${r.status} ${canon && canon[1]}`);
+    check(`${u}: title under 60, description under 155, one h1`, title.length > 10 && title.length <= 60 && desc.length > 50 && desc.length <= 155 && (page.match(/<h1[\s>]/g) || []).length === 1, `${title.length} ${desc.length}`);
+    check(`${u}: JSON-LD parses`, [...page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].every((m) => { try { JSON.parse(m[1]); return true; } catch { return false; } }) && page.includes("application/ld+json"));
+    check(`${u}: says no rung`, !/rung/i.test(page.replace(/<script[\s\S]*?<\/script>/g, "")));
+  }
+  r = await get("/");
+  const home = await r.text();
+  check("/ is not an empty shell: the opener's title and code are in the HTML", /<h1 class="title" id="problem-title"><b>Recursive sum with slices<\/b>/.test(home) && home.includes("nums.slice(1)") && home.includes('"@type":"WebApplication"') && home.includes('"@type":"WebSite"'));
+  r = await get("/p/binary-search/");
+  const prob = await r.text();
+  check("/p/<id>/ has the problem's code and title in the HTML", prob.includes("<b>Binary search</b> · easy") && prob.includes("search(sorted, target)"));
+  check("/p/<id>/ has the answer behind a reveal, the quiz data and links", /<details>\s*<summary>[^<]+<\/summary>\s*<p class="p-classes">time <b>O\(log n\)<\/b> · space <b>O\(1\)<\/b>/.test(prob) && prob.includes('"@type":"Quiz"') && prob.includes('href="/theory#o-log-n"') && prob.includes('rel="next"'));
+  check("/theory has class anchors, practice links and the FAQ data", theory.includes('id="o-n-log-n"') && theory.includes('href="/p/merge-sort/"') && theory.includes('"@type":"FAQPage"') && theory.includes('"@type":"TechArticle"'));
+  r = await get("/rewrite");
+  check("/rewrite points its canonical at /", (await r.text()).includes('<link rel="canonical" href="https://bigohno.dev/">'));
+  r = await get("/no/such/page");
+  check("a 404 page is noindex", r.status === 404 && r.headers.get("X-Robots-Tag") === "noindex" && (await r.text()).includes('name="robots" content="noindex"'));
+  r = await get("/assets/fonts/geist-mono-latin.woff2");
+  check("fonts carry a long cache", r.status === 200 && /max-age=31536000/.test(r.headers.get("Cache-Control")));
+  r = await get("/app.js");
+  check("code revalidates on every load", r.status === 200 && !/max-age=[1-9]/.test(r.headers.get("Cache-Control") || ""), r.headers.get("Cache-Control"));
+
   r = await get("/api/me");
   check("signed out: /api/me is 401 JSON", r.status === 401 && (await r.json()).login === null);
 
@@ -135,6 +173,7 @@ try {
   check("result page has og and twitter tags", /property="og:image" content="https:\/\/bigohno\.dev\/u\/Test-User\/og\.png\?v=\d+"/.test(html) && html.includes('name="twitter:card" content="summary_large_image"'));
   check("result page shows the verdict and the bar", html.includes("named both costs") && html.includes('role="progressbar"'));
   check("result page says no rung and prints no level count", !/rung/i.test(html) && !/\b\d+\s*(of|\/)\s*7\b/.test(html));
+  check("result page is noindex", /<meta name="robots" content="noindex, follow">/.test(html) && r.headers.get("X-Robots-Tag") === "noindex");
   check("result page has the account corner", html.includes('id="account"') && html.includes("/lib/account.js"));
   r = await get("/lib/account.js");
   check("the account corner script is served", r.status === 200 && (await r.text()).includes("/auth/logout"));

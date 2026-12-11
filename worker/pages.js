@@ -72,6 +72,8 @@ export function resultPage(row, { own }) {
   const pct = Math.round((Math.min(row.height, TOP) / TOP) * 100);
   const head = [
     `<meta name="description" content="${esc(description)}">`,
+    // Result pages hold one verdict and a bar: shareable, but too thin for a search index.
+    `<meta name="robots" content="noindex, follow">`,
     `<link rel="canonical" href="${esc(url)}">`,
     `<meta property="og:type" content="profile">`,
     `<meta property="og:site_name" content="Complexity Trainer">`,
@@ -138,6 +140,6 @@ export function messagePage(status, heading, detail, headers = {}) {
     </div>`;
   return new Response(shell({ title: `${heading} · Complexity Trainer`, head: `  <meta name="robots" content="noindex">`, body }), {
     status,
-    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...headers },
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex", ...headers },
   });
 }

@@ -39,6 +39,8 @@ from your own GitHub OAuth app (callback `http://localhost:8787/auth/callback`).
 
 Checks: `npm test` runs `scripts/check-problems.mjs` and `scripts/test-worker.mjs`.
 
+Search: `scripts/build-dist.mjs` writes `robots.txt` and `sitemap.xml`. `docs/seo.md` holds the page titles, the audit, and the Search Console steps.
+
 ## Hosting
 
 - Live at <https://bigohno.dev>. `www.bigohno.dev` answers with a 301 to the same path on `bigohno.dev`.

@@ -1,5 +1,5 @@
 import { guess as guessIds, change as changeIds, ladder as ladderIds } from "./problems/index.js";
-import { CLASSES, byId, html as cxHtml, classify, rank, parseAnnotated, stripMarkers, N1, fOf, LIFT, curvePoints } from "./lib/complexity.js";
+import { CLASSES, byId, html as cxHtml, classify, rank, parseAnnotated, stripMarkers, N1, fOf, LIFT, curvePoints, caretsFor, isCostly } from "./lib/complexity.js";
 import { fetchMe, renderAccount } from "./lib/account.js";
 import { track, pageview, activeClock, identify } from "./lib/analytics.js";
 
@@ -187,10 +187,6 @@ function highlightLines(code, lang) {
 }
 
 // ---------- the code, and the diagnostic drawn on it ----------
-// Carets copy the line's own characters (spaces kept), so they wrap exactly where the line wraps.
-const caretsFor = (code, ch) => code.replace(/\S/g, ch);
-// A note is about cost when it opens a loop bracket or states a growth term; other notes are context.
-const isCostly = (note, opensLoop) => opensLoop || /O\(|×|²|³|\bn\s*[×x*]\s*n\b|log₂? n|each level|copies n|\bn elements/.test(note);
 function renderCode(src, lang, reveal) {
   const { lines, brackets } = parseAnnotated(src);
   const hl = highlightLines(lines.map((l) => l.code).join("\n"), lang);
@@ -929,8 +925,12 @@ function upgradeHash() {
 upgradeHash();
 let current = null;
 let routeToken = 0;
-function mount(node) {
+// A /p/<id>/ page carries that problem's answer below the app (see scripts/share-pages.mjs).
+// It goes once the app shows any other problem or view.
+function mount(node, id = null) {
   $("#main").replaceChildren(node);
+  const about = $(".p-about");
+  if (about && about.dataset.id !== id) about.remove();
   current = node;
   pageview();
   window.scrollTo(0, 0);
@@ -959,13 +959,13 @@ async function route() {
   if (soloId) {
     const p = await loadOne("guess", soloId);
     if (token !== routeToken) return;
-    mount(renderLadder(p, null, "solo"));
+    mount(renderLadder(p, null, "solo"), p.id);
     document.title = `${p.title} · Complexity Trainer`;
   } else {
     if (rungOf(climb.id) !== climb.rung) climb.id = pickOnRung(climb.rung);
     const p = await loadOne("guess", climb.id);
     if (token !== routeToken) return;
-    mount(renderLadder(p, climb.rung));
+    mount(renderLadder(p, climb.rung), p.id);
     document.title = `${p.title} · Complexity Trainer`;
   }
   whenIdle(() => loadAll("guess", guessIds));
