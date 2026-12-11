@@ -50,6 +50,15 @@
         "value": "geist mono",
         "createdAt": "2026-12-10T14:13:23.094Z",
         "reason": "owner chose concept B2 on the decision page; its card names Geist Mono as the face"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "theory.html"
+        ],
+        "createdAt": "2026-12-10T18:52:59.662Z",
+        "reason": "agent decision: DESIGN.md sets a flat 12-15px mono scale with hierarchy carried by grey and weight (title 14px, body 15px, label 13px); the result and message pages follow the same rule"
       }
     ]
   }

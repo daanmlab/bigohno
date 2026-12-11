@@ -1,7 +1,17 @@
+# Local agent and editor state
 .claude/settings.local.json
 .impeccable/config.local.json
-.DS_Store
 .impeccable/hook.cache.json
+.impeccable/build/
+.DS_Store
+
+# Secrets: Worker secrets live in Cloudflare (`wrangler secret put`), never in the repo
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+
+# Build output and dependencies
 dist/
-.wrangler
+.wrangler/
 node_modules/
