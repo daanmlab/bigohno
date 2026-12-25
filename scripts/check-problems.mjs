@@ -2,7 +2,7 @@
 // and the measured growth of start code and reference matches the declared classes.
 // Run: node scripts/check-problems.mjs
 import { createRequire } from "node:module";
-import { guess, change, ladder } from "../problems/index.js";
+import { guess, change, ladder, daily, DAILY_START } from "../problems/index.js";
 import { classify, parseAnnotated, stripMarkers, byId } from "../lib/complexity.js";
 
 const require = createRequire(import.meta.url);
@@ -30,6 +30,9 @@ for (const id of onLadder) if (!guess.includes(id)) fail(`ladder: ${id} is not a
 for (const id of guess) if (!onLadder.includes(id)) fail(`ladder: ${id} is on no rung`);
 if (new Set(onLadder).size !== onLadder.length) fail("ladder: a problem is on two rungs");
 console.log(`ladder ${ladder.length} rungs, ${onLadder.length} problems`);
+for (const id of daily) if (!guess.includes(id)) fail(`daily: ${id} is not a guess problem`);
+if (!/^\d{4}-\d{2}-\d{2}$/.test(DAILY_START)) fail(`daily: DAILY_START ${DAILY_START} is not YYYY-MM-DD`);
+console.log(`daily ${daily.length} problems from ${DAILY_START}`);
 
 function measure(p, code) {
   const events = [];

@@ -46,3 +46,22 @@ export const ladder = [
   ["hidden-includes", "halving-work"],
   ["slice-recursion", "subsets"],
 ];
+
+// The daily function at /daily: one problem per local calendar day, the same for every visitor.
+// Day 1 is DAILY_START. The list repeats when it runs out. Append new ids at the end only:
+// an edit in the middle changes the problem of every later day.
+export const DAILY_START = "2026-12-25";
+export const daily = [
+  "nested-doubling",
+  "hidden-includes",
+  "memo-fibonacci",
+  "triangle-loop",
+  "halving-work",
+  "is-prime",
+  "merge-sort",
+  "subsets",
+  "all-pair-sums",
+  "naive-fibonacci",
+  "triple-loop",
+  "slice-recursion",
+];

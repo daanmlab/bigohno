@@ -272,6 +272,15 @@ main { flex: 1; display: flex; outline: none; }
 .btn.quiet:disabled { background: transparent; color: var(--quiet); }
 .share { display: grid; gap: 6px; }
 .share .hint { text-align: left; min-height: 0; }
+/* The daily result: the share text as it will read in a feed, with the grade in its colour. */
+.daily-card {
+  margin: 0; padding: 10px 12px; font: inherit; font-size: 13px; line-height: 1.6;
+  color: var(--dim); border: 1px solid var(--rule); border-radius: var(--radius); white-space: pre;
+}
+.daily-card .k { font-weight: 700; }
+.daily-card .ok { color: var(--help); }
+.daily-card .e { color: var(--err); }
+.title .daily-no { color: var(--ink); }
 .hint { font-size: 12px; color: var(--quiet); text-align: center; min-height: 1.5em; }
 /* The quiet sign-in: a text link, never a second button. */
 .signin {

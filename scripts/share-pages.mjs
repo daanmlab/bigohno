@@ -6,13 +6,15 @@
 // 3. one copy of the app page per ladder problem at p/<id>/index.html, with its own title,
 //    description, preview tags, prerendered problem, and the answer behind a reveal.
 //    The app opens /p/<id>/ as that problem on its own.
-// 4. theory.html, the /theory reference, through scripts/theory-page.mjs.
+// 4. daily/index.html, the page for /daily, with its own title and preview tags. The problem
+//    changes each day, so it has no prerendered problem; the app picks it on load.
+// 5. theory.html, the /theory reference, through scripts/theory-page.mjs.
 // build-dist.mjs writes robots.txt and sitemap.xml.
 // Run after you change SITE_URL or the problem list: node scripts/share-pages.mjs
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { guess, ladder } from "../problems/index.js";
+import { guess, ladder, daily } from "../problems/index.js";
 import { SITE, AUTHOR, esc, LANGS, ANCHOR, label, problemCode, problemScreen, jsonLd } from "./html.mjs";
 import { CLASSES } from "../lib/complexity.js";
 
@@ -165,5 +167,17 @@ problems.forEach((p, i) => {
   fs.mkdirSync(path.join(root, "p", p.id), { recursive: true });
   fs.writeFileSync(path.join(root, "p", p.id, "index.html"), html);
 });
-console.log(`head block and prerender written to index.html; ${problems.length} problem pages in p/`);
+// 4. daily/index.html. Its prerender stays hidden (see the pre-off script in index.html).
+const dailyTitle = "Daily Big O function: one a day, same for everyone";
+const dailyDescription = `A new function each day, the same for everyone. Name its time and space complexity and share your result without the answer.`;
+fs.mkdirSync(path.join(root, "daily"), { recursive: true });
+fs.writeFileSync(path.join(root, "daily", "index.html"), searchText("daily", dailyTitle, dailyDescription)(home)
+  .replace(SHARE, `$1${head({
+    social: { title: "bigohno daily: one function a day", description: "Name the time and space complexity of today's function. Same one for everyone; the shared result hides the answer." },
+    url: SITE_URL + "daily",
+    ld: [],
+  })}$2`)
+  .replace(PRE, `$1\n    ${problemScreen(byId[daily[0]])}$2`));
+
+console.log(`head block and prerender written to index.html; ${problems.length} problem pages in p/; daily/index.html`);
 await import("./theory-page.mjs");

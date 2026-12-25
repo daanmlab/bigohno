@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#0b0c0f">
   <!-- The prerendered problem is the first visit's opener. A returning visitor gets their own
        problem from app.js, and /rewrite gets the drill, so those hide the prerender until then. -->
-  <script>try { const p = location.pathname, c = JSON.parse(localStorage.getItem("ct2:climb")); if (p.startsWith("/rewrite") || (p === "/" && c && c.opened !== false)) document.documentElement.classList.add("pre-off"); } catch { /* storage off: show it */ }</script>
+  <script>try { const p = location.pathname, c = JSON.parse(localStorage.getItem("ct2:climb")); if (p.startsWith("/rewrite") || p.startsWith("/daily") || (p === "/" && c && c.opened !== false)) document.documentElement.classList.add("pre-off"); } catch { /* storage off: show it */ }</script>
   <!-- share:start (written by scripts/share-pages.mjs from SITE_URL; edit there) -->
   <link rel="canonical" href="https://bigohno.dev/p/triangle-loop/">
   <meta property="og:type" content="website">
@@ -42,6 +42,7 @@
     <a class="brand" href="/"><b>complexity</b> <span>trainer</span></a>
     <nav class="paths" aria-label="Drills">
       <a href="/" data-path="ladder">ladder</a>
+      <a href="/daily" data-path="daily">daily</a>
       <a href="/rewrite" data-path="change"><span class="lw">rewrite</span><span class="rw"> drill</span></a>
       <a href="/theory" data-path="theory">theory</a>
     </nav>

@@ -1,4 +1,4 @@
-import { guess as guessIds, change as changeIds, ladder as ladderIds } from "./problems/index.js";
+import { guess as guessIds, change as changeIds, ladder as ladderIds, daily as dailyIds, DAILY_START } from "./problems/index.js";
 import { CLASSES, byId, html as cxHtml, classify, rank, parseAnnotated, stripMarkers, N1, fOf, LIFT, curvePoints, caretsFor, isCostly } from "./lib/complexity.js";
 
 // ---------- optional modules ----------
@@ -171,6 +171,17 @@ function pickOnRung(rung, avoid) {
   return pool[i];
 }
 
+// ---------- daily function ----------
+// One problem per local calendar day, the same for every visitor. The answer stays for the day,
+// so a reload shows the result again and the share line stays the same.
+const dayNumber = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5;
+const DAILY_DAY0 = Date.parse(DAILY_START + "T00:00:00Z") / 864e5;
+const dailyNo = () => Math.max(1, dayNumber(new Date()) - DAILY_DAY0 + 1);
+const dailyId = (no) => dailyIds[(no - 1) % dailyIds.length];
+const untilTomorrow = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n; };
+const hoursMinutes = (ms) => { const m = Math.max(1, Math.ceil(ms / 60000)); return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`; };
+const seconds = (ms) => (ms < 60000 ? `${Math.max(1, Math.round(ms / 1000))}s` : `${Math.floor(ms / 60000)}m ${String(Math.round((ms % 60000) / 1000)).padStart(2, "0")}s`);
+
 // ---------- helpers ----------
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -320,8 +331,14 @@ function renderStatus({ path, rung, mark, lang, onLang, note }) {
 // shared problem link. A solo answer never moves a returning viewer's climb.
 let focusOnMount = false;
 function renderLadder(p, rung, mode = "ladder") {
-  const solo = mode === "solo";
-  const opener = solo && !climb.opened;
+  // "daily" is a solo screen for the problem of the day. Its answer is saved for the day.
+  const daily = mode === "daily";
+  const solo = mode === "solo" || daily;
+  const opener = solo && !daily && !climb.opened;
+  const no = daily ? dailyNo() : null;
+  const savedDay = daily ? store.get("daily", null) : null;
+  const replay = savedDay && savedDay.no === no && savedDay.id === p.id ? savedDay : null;
+  const t = replay ? () => {} : track;
   let lang = store.get("lang", "js");
   if (!p.code[lang]) lang = "js";
   const pick = { time: null, space: null };
@@ -332,12 +349,12 @@ function renderLadder(p, rung, mode = "ladder") {
   let clock = null;
   let firstPicked = false;
   let attempts = 0;
-  const shownProps = () => ({ problem_id: p.id, mode: opener ? "opener" : solo ? "shared" : "ladder", language: lang, difficulty: p.difficulty, ladder_step: solo ? null : rung + 1, is_opener: opener });
+  const shownProps = () => ({ problem_id: p.id, mode: opener ? "opener" : daily ? "daily" : solo ? "shared" : "ladder", language: lang, difficulty: p.difficulty, ladder_step: solo ? null : rung + 1, is_opener: opener });
 
   const root = h(`<div class="screen${solo ? " solo" : ""}">
     <section class="stage" aria-labelledby="problem-title">
       <div class="stage-inner">
-        <div class="title-row"><h1 class="title" id="problem-title" tabindex="-1"><b>${esc(p.title)}</b> · ${esc(p.difficulty)} · <i>${esc(p.n)}</i></h1>
+        <div class="title-row"><h1 class="title" id="problem-title" tabindex="-1">${daily ? `<span class="daily-no">daily #${no}</span> · ` : ""}<b>${esc(p.title)}</b> · ${esc(p.difficulty)} · <i>${esc(p.n)}</i></h1>
         ${langSeg(" lang-inline", "short")}</div>
         <div class="code-slot"></div>
         <div class="diag-slot" aria-live="polite"></div>
@@ -394,7 +411,7 @@ function renderLadder(p, rung, mode = "ladder") {
   };
   root._afterMount = () => {
     clock = activeClock();
-    track("problem_shown", shownProps());
+    t("problem_shown", shownProps());
     measureCh(); fit();
     document.fonts && document.fonts.ready.then(() => { measureCh(); fit(); });
     highlight();
@@ -402,7 +419,7 @@ function renderLadder(p, rung, mode = "ladder") {
 
   const setLang = (l) => { if (l !== lang) track("language_changed", { from: lang, to: l, where: "ladder" }); lang = l; store.set("lang", l); draw(); status(); syncInline(); highlight(); };
   const status = () => renderStatus({
-    path: solo ? null : "ladder",
+    path: daily ? "daily" : solo ? null : "ladder",
     rung: solo ? null : checked ? result.next : rung,
     mark: checked && !solo ? { at: rung, kind: result.both ? "up" : "fail" } : null,
     lang,
@@ -423,7 +440,7 @@ function renderLadder(p, rung, mode = "ladder") {
     if (checked) return;
     pick[q] = b.dataset.id;
     attempts++;
-    if (!firstPicked && clock) { firstPicked = true; track("first_pick", { problem_id: p.id, ms: clock.total(), axis: q }); }
+    if (!firstPicked && clock) { firstPicked = true; t("first_pick", { problem_id: p.id, ms: clock.total(), axis: q }); }
     boxes[q].querySelectorAll(".choice").forEach((x) => x.setAttribute("aria-pressed", x === b));
     btn.disabled = !(pick.time && pick.space);
     hint.textContent = pick.time && pick.space ? "" : pick.time ? "now pick a space class" : pick.space ? "now pick a time class" : "pick one time and one space class";
@@ -452,7 +469,9 @@ function renderLadder(p, rung, mode = "ladder") {
     result = { ok, both, next, cleared: both && top };
     checked = true;
     armedAt = performance.now() + 700;
-    track("answer_checked", {
+    const activeMs = replay ? replay.ms : clock ? clock.active() : null;
+    if (daily && !replay) store.set("daily", { no, id: p.id, time: pick.time, space: pick.space, ms: activeMs });
+    t("answer_checked", {
       ...shownProps(),
       ms: clock ? clock.total() : null,
       active_ms: clock ? clock.active() : null,
@@ -461,8 +480,8 @@ function renderLadder(p, rung, mode = "ladder") {
       attempts,
     });
     clock && clock.stop();
-    if (opener) track("opener_result", { problem_id: p.id, result: both ? "hit" : "miss", language: lang });
-    if (!solo && !both && next === 0) track("ladder_reset", { problem_id: p.id, from_step: rung + 1 });
+    if (opener) t("opener_result", { problem_id: p.id, result: both ? "hit" : "miss", language: lang });
+    if (!solo && !both && next === 0) t("ladder_reset", { problem_id: p.id, from_step: rung + 1 });
     climb.opened = true;
     if (opener) climb.openerResult = both ? "hit" : "miss";
     let newBest = false;
@@ -488,13 +507,15 @@ function renderLadder(p, rung, mode = "ladder") {
         else if (b.dataset.id === pick[q]) b.classList.add("is-wrong");
       });
     }
-    if (!noMotion) stage.classList.add("revealing");
+    if (!noMotion && !replay) stage.classList.add("revealing");
     draw();
 
     const line = (q) => ok[q]
       ? `<p><span class="k ok">ok:</span> ${q} is ${cxHtml(p[q])}</p>`
       : `<p><span class="k e">error:</span> ${q} is ${cxHtml(p[q])}, not ${cxHtml(pick[q])}</p>`;
-    const help = opener
+    const help = daily
+      ? `next daily in ${hoursMinutes(untilTomorrow())}.`
+      : opener
       ? "a right answer brings a harder one; a miss, an easier one."
       : solo ? "continue where you left off."
       : result.cleared ? `that was the hardest one. Continue for another, or open the <a href="/rewrite">rewrite drill</a>.`
@@ -518,7 +539,7 @@ function renderLadder(p, rung, mode = "ladder") {
     $(".verdict-slot", root).replaceChildren(h(`<p class="verdict ${both ? "hit" : "miss"}" role="status">${head}</p>`));
     const g = (q) => ok[q] ? `${q} <b class="ok">${esc(label(p[q]))}</b>` : `${q} <b class="e">${esc(label(pick[q]))}</b> → <b class="ok">${esc(label(p[q]))}</b>`;
     $(".graded", root).innerHTML = `${g("time")} · ${g("space")}`;
-    const contLabel = opener ? "Start from the beginning" : result.cleared ? "Another hard one" : !solo && !both && next < rung ? "Try an easier one" : "Next";
+    const contLabel = daily ? "Ladder" : opener ? "Start from the beginning" : result.cleared ? "Another hard one" : !solo && !both && next < rung ? "Try an easier one" : "Next";
     const cont = h(`<a class="btn" href="/" data-act="continue">${contLabel} <span class="kbd">enter</span></a>`);
     // A keyboard Enter right after Check would skip the diagnosis; ignore it for a moment.
     cont.onclick = (e) => { e.preventDefault(); if (e.detail === 0 && performance.now() < armedAt) return; goLadder(); };
@@ -527,7 +548,8 @@ function renderLadder(p, rung, mode = "ladder") {
     hint.remove();
     // Sharing: a problem link after a solo hit or a clear; a result link after the opener and
     // after a new best. A result link needs a GitHub sign-in; without one the trainer is the same.
-    if (both && (solo || result.cleared)) cont.after(shareBlock(p, opener || result.cleared));
+    if (daily) cont.after(dailyShareBlock(no, ok, activeMs));
+    else if (both && (solo || result.cleared)) cont.after(shareBlock(p, opener || result.cleared));
     else if (account.available && (opener || newBest)) cont.after(resultShareBlock());
 
     more = h(`<button type="button" class="more"><span><b>See why</b></span><span class="kbd">page down</span></button>`);
@@ -584,8 +606,8 @@ function renderLadder(p, rung, mode = "ladder") {
     check();
   };
 
-  // Deep link for screenshots: ?pick=n2,n2 answers on load.
-  const pre = params.get("pick");
+  // Deep link for screenshots: ?pick=n2,n2 answers on load. A daily answered earlier today replays.
+  const pre = replay ? `${replay.time},${replay.space}` : params.get("pick");
   if (pre) {
     const [t, s] = pre.split(",");
     root._afterMount = ((orig) => () => {
@@ -637,6 +659,23 @@ function shareBlock(p, boast) {
     : `${p.title}: can you name its time and space cost?`;
   const box = h(`<div class="share"><button type="button" class="btn quiet" data-act="share">Share this problem</button><p class="hint" aria-live="polite"></p>${account.available ? `<a class="signin" href="${esc(signInHref())}">Sign in with GitHub to share your result</a>` : ""}</div>`);
   $("button", box).onclick = () => shareLink($(".hint", box), text, url, `${text} ${url}`, "problem");
+  return box;
+}
+
+// The daily result as a short text with no answer in it, so a feed does not spoil the problem.
+const dailyText = (no, ok, ms) => [
+  `bigohno daily #${no}${ms != null ? ` · ${seconds(ms)}` : ""}`,
+  `time  ${ok.time ? "ok" : "error"}`,
+  `space ${ok.space ? "ok" : "error"}`,
+].join("\n");
+function dailyShareBlock(no, ok, ms) {
+  const url = new URL("/daily?ref=share", location.origin).href;
+  const text = dailyText(no, ok, ms);
+  const word = (q) => `<span class="k ${ok[q] ? "ok" : "e"}">${ok[q] ? "ok" : "error"}</span>`;
+  const box = h(`<div class="share">
+    <pre class="daily-card" aria-label="Your daily result">${esc(text.split("\n")[0])}\ntime  ${word("time")}\nspace ${word("space")}</pre>
+    <button type="button" class="btn quiet" data-act="share-daily">Share result</button><p class="hint" aria-live="polite"></p></div>`);
+  $("button", box).onclick = () => shareLink($(".hint", box), text, url, `${text}\n${url}`, "daily");
   return box;
 }
 
@@ -941,10 +980,12 @@ function renderChange(p) {
 // Clean paths with the History API. The Worker serves index.html for every app path.
 // /              home: the opener on a first visit, the ladder after it
 // /p/<id>/       one problem on its own (the per-problem link that sharing uses)
+// /daily         the problem of the day, the same for every visitor
 // /rewrite/<id>  the rewrite drill
 // Old hash links (#/ladder, #/guess/<id>, #/change/<id>) move to their clean path on load.
 function parsePath(pathname) {
   if (pathname === "/" || pathname === "/index.html") return { app: true, mode: null };
+  if (/^\/daily\/?$/.test(pathname)) return { app: true, mode: "daily" };
   let m = pathname.match(/^\/rewrite(?:\/([\w-]+))?\/?$/);
   if (m) return { app: true, mode: "change", id: m[1] || "" };
   m = pathname.match(/^\/p\/([\w-]+)\/?$/);
@@ -997,6 +1038,15 @@ async function route() {
     }
     mount(renderChange(p));
     document.title = `${p.title} · rewrite drill · Complexity Trainer`;
+    return;
+  }
+  if (mode === "daily") {
+    const no = dailyNo();
+    const p = await loadOne("guess", dailyId(no));
+    if (token !== routeToken) return;
+    mount(renderLadder(p, null, "daily"), p.id);
+    document.title = `Daily #${no} · Complexity Trainer`;
+    whenIdle(() => loadAll("guess", guessIds));
     return;
   }
   const soloId = mode === "guess" && guessIds.includes(id) ? id : !mode && !climb.opened ? OPENER : null;
