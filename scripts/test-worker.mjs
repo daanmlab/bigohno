@@ -246,8 +246,11 @@ try {
   r = await get("/api/daily?no=abc");
   check("a bad day number is refused", r.status === 422);
   r = await get("/daily");
-  const dailyPage = r.status >= 300 && r.status < 400 ? await get(new URL(r.headers.get("Location"), BASE).pathname) : r;
-  check("/daily serves the daily page", dailyPage.status === 200 && (await dailyPage.text()).includes('og:url" content="https://bigohno.dev/daily"'));
+  check("/daily serves the daily page with no redirect", r.status === 200 && (await r.text()).includes('og:url" content="https://bigohno.dev/daily"'), String(r.status));
+  r = await get("/daily?ref=share");
+  check("a shared /daily link serves the daily page", r.status === 200);
+  r = await get("/daily/");
+  check("/daily/ goes to /daily", r.status >= 300 && r.status < 400 && new URL(r.headers.get("Location"), BASE).pathname === "/daily", `${r.status} ${r.headers.get("Location")}`);
 } catch (err) {
   console.log(log);
   check("test run", false, err.stack);
