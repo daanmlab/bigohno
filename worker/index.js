@@ -1,12 +1,13 @@
 // The bigohno Worker. Static assets from dist/ serve the trainer itself.
 // The Worker adds: the www redirect, the index.html fallback for app paths, sign-in with GitHub,
-// the progress API, the PostHog proxy at /relay, and the public result pages at /u/<login> with their og images.
+// the progress API, the daily counts, the PostHog proxy at /relay, and the public result pages at /u/<login> with their og images.
 // The trainer works without sign-in.
 import { login, callback, logout, currentUser } from "./auth.js";
 import { cleanProgress, saveProgress, findByLogin, findById, LOGIN_RE } from "./results.js";
 import { resultPage, messagePage } from "./pages.js";
 import { renderOg } from "./og.js";
 import { relay, RELAY } from "./relay.js";
+import { validNo, dailyId, readCounts, addAnswer, reported, COOKIE } from "./daily.js";
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
@@ -42,6 +43,24 @@ export default {
       if (!progress) return json({ error: "out of range" }, 422);
       const row = await saveProgress(env.DB, s.id, progress);
       return row ? json(row) : json({ error: "no result row" }, 404);
+    }
+
+    // The daily counts. GET reads a day; POST adds one answer, once per browser per day.
+    if (pathname === "/api/daily" && method === "GET") {
+      const no = Number(url.searchParams.get("no"));
+      if (!validNo(no)) return json({ error: "day" }, 422);
+      return json(await readCounts(env.DB, no));
+    }
+    if (pathname === "/api/daily" && method === "POST") {
+      if (request.headers.get("Origin") !== url.origin) return json({ error: "origin" }, 403);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "body" }, 400); }
+      const no = body && body.no;
+      if (!validNo(no) || body.id !== dailyId(no) || typeof body.missed !== "boolean") return json({ error: "out of range" }, 422);
+      if (reported(request, no)) return json(await readCounts(env.DB, no));
+      const res = json(await addAnswer(env.DB, no, body.missed));
+      res.headers.append("Set-Cookie", `${COOKIE}=${no}; Path=/api/daily; Max-Age=172800; HttpOnly; Secure; SameSite=Strict`);
+      return res;
     }
 
     const page = pathname.match(/^\/u\/([^/]+)(\/og\.png)?\/?$/);

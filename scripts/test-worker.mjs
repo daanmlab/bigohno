@@ -212,6 +212,42 @@ try {
 
   r = await get("/auth/logout", { method: "POST", headers: { Cookie: sess } });
   check("logout clears the session", r.status === 303 && /sess=;/.test(r.headers.get("Set-Cookie")) && /Max-Age=0/.test(r.headers.get("Set-Cookie")));
+
+  // ---- daily counts ----
+  const { daily, DAILY_START } = await import("../problems/index.js");
+  const today = Math.floor(Date.now() / 864e5) - Date.parse(DAILY_START + "T00:00:00Z") / 864e5 + 1;
+  const todayId = daily[(today - 1) % daily.length];
+  const postDaily = (body, headers = {}) => get("/api/daily", { method: "POST", headers: { Origin: BASE, "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
+  r = await get(`/api/daily?no=${today}`);
+  let d = await r.json();
+  check("a new day has no answers", r.status === 200 && d.attempts === 0 && d.misses === 0, JSON.stringify(d));
+  r = await postDaily({ no: today, id: todayId, missed: true });
+  d = await r.json();
+  const dailyCookie = cookieFrom(r, "daily");
+  check("an answer is counted", r.status === 200 && d.attempts === 1 && d.misses === 1, JSON.stringify(d));
+  check("the daily cookie holds only the day number", dailyCookie === `daily=${today}` && /HttpOnly/.test(r.headers.get("Set-Cookie")), r.headers.get("Set-Cookie"));
+  r = await postDaily({ no: today, id: todayId, missed: false }, { Cookie: dailyCookie });
+  d = await r.json();
+  check("a second answer from the same browser is not counted", d.attempts === 1 && d.misses === 1, JSON.stringify(d));
+  r = await postDaily({ no: today, id: todayId, missed: false });
+  d = await r.json();
+  check("a hit adds an attempt and no miss", d.attempts === 2 && d.misses === 1, JSON.stringify(d));
+  r = await postDaily({ no: today, id: "not-today", missed: true });
+  check("an answer for another problem is refused", r.status === 422);
+  r = await postDaily({ no: today + 5, id: daily[(today + 4) % daily.length], missed: true });
+  check("an answer for a far day is refused", r.status === 422);
+  r = await postDaily({ no: today, id: todayId, missed: "yes" });
+  check("a missed value that is not a boolean is refused", r.status === 422);
+  r = await postDaily({ no: today, id: todayId, missed: true }, { Origin: "https://evil.example" });
+  check("a cross-origin daily answer is refused", r.status === 403);
+  r = await get(`/api/daily?no=${today}`);
+  d = await r.json();
+  check("the day reads back its counts", d.attempts === 2 && d.misses === 1, JSON.stringify(d));
+  r = await get("/api/daily?no=abc");
+  check("a bad day number is refused", r.status === 422);
+  r = await get("/daily");
+  const dailyPage = r.status >= 300 && r.status < 400 ? await get(new URL(r.headers.get("Location"), BASE).pathname) : r;
+  check("/daily serves the daily page", dailyPage.status === 200 && (await dailyPage.text()).includes('og:url" content="https://bigohno.dev/daily"'));
 } catch (err) {
   console.log(log);
   check("test run", false, err.stack);

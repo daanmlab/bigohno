@@ -281,6 +281,8 @@ main { flex: 1; display: flex; outline: none; }
 .daily-card .ok { color: var(--help); }
 .daily-card .e { color: var(--err); }
 .title .daily-no { color: var(--ink); }
+.daily-stat { font-size: 13px; color: var(--dim); }
+.daily-stat:empty { display: none; }
 .hint { font-size: 12px; color: var(--quiet); text-align: center; min-height: 1.5em; }
 /* The quiet sign-in: a text link, never a second button. */
 .signin {

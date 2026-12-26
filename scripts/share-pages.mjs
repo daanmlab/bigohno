@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { guess, ladder, daily } from "../problems/index.js";
+import { guess, ladder } from "../problems/index.js";
 import { SITE, AUTHOR, esc, LANGS, ANCHOR, label, problemCode, problemScreen, jsonLd } from "./html.mjs";
 import { CLASSES } from "../lib/complexity.js";
 
@@ -177,7 +177,7 @@ fs.writeFileSync(path.join(root, "daily", "index.html"), searchText("daily", dai
     url: SITE_URL + "daily",
     ld: [],
   })}$2`)
-  .replace(PRE, `$1\n    ${problemScreen(byId[daily[0]])}$2`));
+  .replace(PRE, `$1\n    ${problemScreen(opener)}$2`));
 
 console.log(`head block and prerender written to index.html; ${problems.length} problem pages in p/; daily/index.html`);
 await import("./theory-page.mjs");

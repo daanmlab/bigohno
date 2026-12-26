@@ -11,6 +11,8 @@ Problems come in JavaScript, Python and C.
   brings a harder problem and each miss an easier one.
 - **Rewrite drill** (code name `change`, route `/rewrite`): rewrite a function to hit a target complexity.
   The site runs your code against test cases, compares it with a reference on large inputs, and measures how it grows.
+- **Daily** (`/daily`): one function per day, the same for everyone. The shared result hides the answer.
+  The Worker counts answers and misses per day, and the result screen shows them.
 - **Theory** (`/theory`): a reference page for each complexity class and the common traps.
 
 The trainer runs in the browser and needs no account. A Cloudflare Worker adds one
@@ -54,6 +56,7 @@ Search: `scripts/build-dist.mjs` writes `robots.txt` and `sitemap.xml`. `docs/se
 - `www` goes to the apex domain with a 301.
 - `/auth/login`, `/auth/callback`, `/auth/logout`: sign in with GitHub (see below).
 - `/api/me` and `/api/progress`: the signed-in user's result.
+- `/api/daily`: the daily counts (see "Daily counts" below).
 - `/u/<login>` and `/u/<login>/og.png`: the public result page and its preview image.
 - Everything else comes from the static assets in `dist/`. `/rewrite` and `/rewrite/<id>` fall back to
   `index.html`, because the app routes them in the browser. Any other missing path gets a 404 page.
@@ -74,6 +77,16 @@ Search: `scripts/build-dist.mjs` writes `robots.txt` and `sitemap.xml`. `docs/se
   `worker/fonts/`) and cached at the edge per update.
 - Test: `node scripts/build-dist.mjs && node scripts/test-worker.mjs`. It runs `wrangler dev` with a mock GitHub
   and a throwaway local D1, and walks sign-in, the progress API, the result page and the og image.
+
+### Daily counts
+
+- D1 table `daily_counts` (`migrations/0002_daily_counts.sql`): one row per daily number with
+  `attempts` and `misses`. It holds no user data, no IP address and no login.
+- `GET /api/daily?no=<n>` reads a day. `POST /api/daily` with `{ no, id, missed }` adds one answer.
+  The server accepts only a day number within one day of UTC today and the id of that day's problem.
+- A `daily=<n>` cookie (HttpOnly, path `/api/daily`, 2 days) stops a second count from the same browser.
+  It holds only the day number. A script can still post many answers; the counts are not a security boundary.
+- Test: `scripts/test-worker.mjs` walks the API against a throwaway local D1.
 
 ## Deploy
 
@@ -186,7 +199,8 @@ Rewrites run in JavaScript only.
 
 ## Add a problem
 
-Problems are plain ES modules in `problems/`: `problems/guess/` for the ladder, `problems/change/` for the rewrite drill.
+Problems are plain ES modules in `problems/`: `problems/guess/` for the ladder, `problems/change/` for the rewrite drill,
+`problems/daily/` for the daily function.
 `problems/index.js` lists them and sets the ladder.
 
 
@@ -198,6 +212,15 @@ Problems are plain ES modules in `problems/`: `problems/guess/` for the ladder, 
 4. Run `node scripts/share-pages.mjs` to write the problem's `p/<id>/` page, and open a pull request.
 
 Class ids: `1`, `logn`, `sqrtn`, `n`, `nlogn`, `n2`, `n3`, `2n`, `n2n`.
+
+### Daily problems
+
+A daily problem has the guess fields plus `fn`, `tests`, `gen` and `sizes` (as in change mode).
+Append its id to the end of `daily` in `problems/index.js`; an edit in the middle moves every later day.
+`scripts/check-problems.mjs` runs the JS tests and measures the growth against `time` and `space`
+(`measure: "time"` skips space where the engine counts total allocations, not peak memory).
+It runs the same tests in Python and compiles the C version with `cc -fsyntax-only`.
+Daily problems get no `/p/<id>/` page, so their answers are not indexed.
 
 ### Annotations
 
@@ -236,7 +259,7 @@ search is a loop. When `summary` names a JS built-in, `langSummary.c` gives the 
 - `index.html`, `styles.css`, `app.js`: the site.
 - `lib/engine.js`, `lib/worker.js`: instrumentation and the measurement run.
 - `lib/complexity.js`: classes, the curve fit and the annotation parser.
-- `problems/`: 19 guess problems and 9 change problems.
+- `problems/`: 19 guess problems, 9 change problems and 55 daily problems.
 - `scripts/build-dist.mjs`: copies the public files into `dist/` for the deploy.
 - `worker/`, `wrangler.jsonc`: the `bigohno` Worker: routing, GitHub sign-in (`auth.js`, `session.js`),
   results in D1 (`results.js`, `migrations/`), the result page (`pages.js`) and its og image (`og.js`).

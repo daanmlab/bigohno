@@ -548,7 +548,7 @@ function renderLadder(p, rung, mode = "ladder") {
     hint.remove();
     // Sharing: a problem link after a solo hit or a clear; a result link after the opener and
     // after a new best. A result link needs a GitHub sign-in; without one the trainer is the same.
-    if (daily) cont.after(dailyShareBlock(no, ok, activeMs));
+    if (daily) cont.after(dailyShareBlock(no, ok, activeMs, dailyCounts(no, p.id, both, !replay)));
     else if (both && (solo || result.cleared)) cont.after(shareBlock(p, opener || result.cleared));
     else if (account.available && (opener || newBest)) cont.after(resultShareBlock());
 
@@ -668,13 +668,25 @@ const dailyText = (no, ok, ms) => [
   `time  ${ok.time ? "ok" : "error"}`,
   `space ${ok.space ? "ok" : "error"}`,
 ].join("\n");
-function dailyShareBlock(no, ok, ms) {
+// The day's counts from the Worker: a fresh answer adds itself, a replay only reads.
+// A plain static server has no /api, so the stat line stays empty.
+function dailyCounts(no, id, both, fresh) {
+  const req = fresh
+    ? fetch("/api/daily", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ no, id, missed: !both }) })
+    : fetch(`/api/daily?no=${no}`, { credentials: "same-origin" });
+  return req.then((r) => (r.ok ? r.json() : null)).catch(() => null);
+}
+const count = (k) => k.toLocaleString("en-US");
+const statText = (c) => !c || !c.attempts ? "" : c.attempts === 1 ? "first answer today" : `${count(c.misses)} of ${count(c.attempts)} missed today`;
+function dailyShareBlock(no, ok, ms, counts) {
   const url = new URL("/daily?ref=share", location.origin).href;
   const text = dailyText(no, ok, ms);
   const word = (q) => `<span class="k ${ok[q] ? "ok" : "e"}">${ok[q] ? "ok" : "error"}</span>`;
   const box = h(`<div class="share">
     <pre class="daily-card" aria-label="Your daily result">${esc(text.split("\n")[0])}\ntime  ${word("time")}\nspace ${word("space")}</pre>
+    <p class="daily-stat" aria-live="polite"></p>
     <button type="button" class="btn quiet" data-act="share-daily">Share result</button><p class="hint" aria-live="polite"></p></div>`);
+  counts.then((c) => { $(".daily-stat", box).textContent = statText(c); });
   $("button", box).onclick = () => shareLink($(".hint", box), text, url, `${text}\n${url}`, "daily");
   return box;
 }
@@ -1042,7 +1054,7 @@ async function route() {
   }
   if (mode === "daily") {
     const no = dailyNo();
-    const p = await loadOne("guess", dailyId(no));
+    const p = await loadOne("daily", dailyId(no));
     if (token !== routeToken) return;
     mount(renderLadder(p, null, "daily"), p.id);
     document.title = `Daily #${no} · Complexity Trainer`;
