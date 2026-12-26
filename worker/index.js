@@ -7,7 +7,7 @@ import { cleanProgress, saveProgress, findByLogin, findById, LOGIN_RE } from "./
 import { resultPage, messagePage } from "./pages.js";
 import { renderOg } from "./og.js";
 import { relay, RELAY } from "./relay.js";
-import { validNo, dailyId, readCounts, addAnswer, reported, COOKIE } from "./daily.js";
+import { validNo, dailyId, readCounts, addAnswer, reported, COOKIE, tokenCookie, validToken, firstFromNetwork } from "./daily.js";
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
@@ -45,7 +45,7 @@ export default {
       return row ? json(row) : json({ error: "no result row" }, 404);
     }
 
-    // The daily counts. GET reads a day; POST adds one answer, once per browser per day.
+    // The daily counts. GET reads a day; POST adds one answer, once per network and browser per day.
     if (pathname === "/api/daily" && method === "GET") {
       const no = Number(url.searchParams.get("no"));
       if (!validNo(no)) return json({ error: "day" }, 422);
@@ -57,8 +57,12 @@ export default {
       try { body = await request.json(); } catch { return json({ error: "body" }, 400); }
       const no = body && body.no;
       if (!validNo(no) || body.id !== dailyId(no) || typeof body.missed !== "boolean") return json({ error: "out of range" }, 422);
-      if (reported(request, no)) return json(await readCounts(env.DB, no));
-      const res = json(await addAnswer(env.DB, no, body.missed));
+      if (!env.SESSION_SECRET) return json({ error: "not set up" }, 503);
+      if (!(await validToken(request, env.SESSION_SECRET))) return json({ error: "token" }, 403);
+      if (reported(request, no)) return json({ ...(await readCounts(env.DB, no)), counted: false });
+      const ip = request.headers.get("CF-Connecting-IP") || "";
+      const first = await firstFromNetwork(env.DB, env.SESSION_SECRET, no, ip);
+      const res = json(first ? { ...(await addAnswer(env.DB, no, body.missed)), counted: true } : { ...(await readCounts(env.DB, no)), counted: false });
       res.headers.append("Set-Cookie", `${COOKIE}=${no}; Path=/api/daily; Max-Age=172800; HttpOnly; Secure; SameSite=Strict`);
       return res;
     }
@@ -81,6 +85,13 @@ export default {
 
     // Static files first. The app's own paths fall back to index.html; the app routes them.
     const res = await env.ASSETS.fetch(request);
+    // The daily page hands out the token that POST /api/daily needs.
+    if (pathname === "/daily" && res.status === 200 && env.SESSION_SECRET) {
+      const out = new Response(res.body, res);
+      out.headers.append("Set-Cookie", await tokenCookie(env.SESSION_SECRET));
+      out.headers.set("Cache-Control", "private, no-cache");
+      return out;
+    }
     if (res.status !== 404) return withCache(pathname, res);
     if (APP_PATH.test(pathname) && (method === "GET" || method === "HEAD")) return env.ASSETS.fetch(new Request(`${url.origin}/`, request));
     return messagePage(404, "Nothing at this address.", "");

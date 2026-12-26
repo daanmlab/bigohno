@@ -669,12 +669,15 @@ const dailyText = (no, ok, ms) => [
   `space ${ok.space ? "ok" : "error"}`,
 ].join("\n");
 // The day's counts from the Worker: a fresh answer adds itself, a replay only reads.
+// A refused answer (an old page with an expired token) still reads the counts.
 // A plain static server has no /api, so the stat line stays empty.
 function dailyCounts(no, id, both, fresh) {
+  const read = () => fetch(`/api/daily?no=${no}`, { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null));
   const req = fresh
     ? fetch("/api/daily", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ no, id, missed: !both }) })
-    : fetch(`/api/daily?no=${no}`, { credentials: "same-origin" });
-  return req.then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        .then((r) => (r.ok ? r.json() : r.status === 403 ? read() : null))
+    : read();
+  return req.catch(() => null);
 }
 const count = (k) => k.toLocaleString("en-US");
 const statText = (c) => !c || !c.attempts ? "" : c.attempts === 1 ? "first answer today" : `${count(c.misses)} of ${count(c.attempts)} missed today`;

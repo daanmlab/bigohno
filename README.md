@@ -84,8 +84,16 @@ Search: `scripts/build-dist.mjs` writes `robots.txt` and `sitemap.xml`. `docs/se
   `attempts` and `misses`. It holds no user data, no IP address and no login.
 - `GET /api/daily?no=<n>` reads a day. `POST /api/daily` with `{ no, id, missed }` adds one answer.
   The server accepts only a day number within one day of UTC today and the id of that day's problem.
-- A `daily=<n>` cookie (HttpOnly, path `/api/daily`, 2 days) stops a second count from the same browser.
-  It holds only the day number. A script can still post many answers; the counts are not a security boundary.
+- Three checks stop a script from inflating the counts. No account and no captcha.
+  1. Token: `GET /daily` sets a signed `dtok` cookie (HttpOnly, path `/api/daily`, 2 days). It holds a
+     random id and the issue time. A post needs a valid token at least 2 seconds old, else 403.
+  2. Network: one counted answer per network per day. D1 table `daily_seen`
+     (`migrations/0003_daily_seen.sql`) keeps an HMAC of the day number and the IPv4 address or IPv6 /64,
+     keyed with `SESSION_SECRET`. It keeps no IP. Rows older than two days are deleted.
+  3. Browser: a `daily=<n>` cookie (HttpOnly, path `/api/daily`, 2 days) stops a second report from the same browser.
+- A post that is not counted answers the counts with `counted: false`.
+- Limits: people behind one shared address (an office, a school, a carrier NAT) count as one answer.
+  A script with many IPv4 addresses or many IPv6 /64 blocks can still add one answer per address.
 - Test: `scripts/test-worker.mjs` walks the API against a throwaway local D1.
 
 ## Deploy
